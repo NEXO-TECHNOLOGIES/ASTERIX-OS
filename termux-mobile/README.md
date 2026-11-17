@@ -147,11 +147,56 @@ ax mobile web-structure https://example.com --endpoints  # Scrape API endpoints 
 ax mobile webdump https://example.com ./output           # Offline asset clone
 ```
 
-### Debian Rootless Subsystem Control
+### Debian Rootless Subsystem & Kali Rolling Integration
 ```bash
 ax mobile debian shell           # Enter Debian rootless PRoot shell
 ax mobile debian doctor          # Verify PRoot container integrity
 ax mobile debian repair          # Re-apply DNS, APT sandbox, and permission patches
+ax debian kali-repo              # Configure kali-rolling repo with APT pinning (Priority 100)
+ax debian install nmap sqlmap    # Install security tools safely without glibc conflict
+```
+
+### KeX Graphical Desktop GUI (NetHunter Parity)
+Full Xfce4 / LXDE graphical desktop over TigerVNC (`:1` / TCP 5901) or hardware-accelerated Termux:X11, with automatic stale lock cleanup (`/tmp/.X1-lock`, `/tmp/.X11-unix/X1`) to eliminate Android killer lock crashes:
+```bash
+kex setup                        # Install XFCE4 desktop & TigerVNC inside Debian PRoot
+kex passwd                       # Set VNC connection password
+kex start                        # Auto-clean stale locks and start KeX desktop on 127.0.0.1:5901
+kex x11                          # Launch hardware-accelerated Termux:X11 display session
+kex status                       # Inspect running VNC/X11 sessions and ports
+kex stop                         # Gracefully stop sessions and remove lock files
+kex clean                        # Force-clean orphaned locks after Android background kill
+```
+Connect using **NetHunter KeX** or **RealVNC Viewer** at `127.0.0.1:5901`.
+
+### NetHunter CLI Wrapper (`nh`)
+Drop-in compatibility with Kali NetHunter's `nh` launcher:
+```bash
+nh                               # Launch interactive Debian PRoot shell
+nh -r                            # Launch root shell inside Debian PRoot
+nh -c "nmap -sV 127.0.0.1"       # Execute single command inside Debian PRoot
+nh kex start                     # Manage KeX GUI directly through nh
+nh service status                # Manage background daemons through nh
+```
+
+### Background Service Manager (`ax service`)
+Start, stop, restart, and monitor persistent mobile daemons:
+```bash
+ax service status                # Show status and ports for all managed services
+ax service start sshd            # Start OpenSSH server (port 8022 Termux / 2222 PRoot)
+ax service start http            # Start HTTP file drop server (port 8080)
+ax service start kex             # Start KeX VNC desktop server (port 5901)
+ax service start tor             # Start Tor SOCKS5 proxy daemon (port 9050)
+ax service start postgres        # Start PostgreSQL database (for Metasploit)
+ax service stop <name>           # Stop a running service daemon
+```
+
+### Termux Ergonomics & Android Hardware Controls
+```bash
+ax mobile keys                   # Install NetHunter 2-row virtual extra-keys (ESC, TAB, CTRL, ALT, arrows)
+ax mobile wifi                   # Display Wi-Fi SSID, BSSID, link speed, and signal telemetry
+ax mobile torch on               # Toggle Android hardware LED flashlight (on/off)
+ax mobile root                   # Detect su/tsu availability and run elevated commands if rooted
 ```
 
 ### Mission Directory & Persistent Storage

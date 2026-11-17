@@ -186,3 +186,74 @@ def test_termux_bundle_script_syntax_and_staging():
     assert "asterix-mobile.sh" in content
     assert "setup-persistence.sh" in content
     assert "TERMUX_INSTALL_GUIDE.md" in content
+
+
+def test_asterix_kex_cli_usage():
+    """Verify asterix-kex.sh renders KeX desktop usage documentation."""
+    bash_bin = resolve_bash()
+    if not bash_bin:
+        pytest.skip("Functional Bash executable not available")
+
+    kex_script = MOBILE_DIR / "asterix-kex.sh"
+    assert kex_script.is_file()
+
+    res = subprocess.run(
+        [bash_bin, str(kex_script), "help"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace"
+    )
+    assert res.returncode == 0
+    assert "ASTERIX MOBILE KEX" in res.stdout
+    assert "start" in res.stdout
+    assert "stop" in res.stdout
+    assert "5901" in res.stdout
+
+
+def test_asterix_nh_cli_usage():
+    """Verify asterix-nh.sh renders NetHunter CLI usage documentation."""
+    bash_bin = resolve_bash()
+    if not bash_bin:
+        pytest.skip("Functional Bash executable not available")
+
+    nh_script = MOBILE_DIR / "asterix-nh.sh"
+    assert nh_script.is_file()
+
+    res = subprocess.run(
+        [bash_bin, str(nh_script), "help"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace"
+    )
+    assert res.returncode == 0
+    assert "NETHUNTER-COMPATIBLE" in res.stdout
+    assert "nh -r" in res.stdout
+    assert "nh -c" in res.stdout
+
+
+def test_asterix_service_cli_status():
+    """Verify asterix-service.sh lists managed daemons cleanly."""
+    bash_bin = resolve_bash()
+    if not bash_bin:
+        pytest.skip("Functional Bash executable not available")
+
+    service_script = MOBILE_DIR / "asterix-service.sh"
+    assert service_script.is_file()
+
+    res = subprocess.run(
+        [bash_bin, str(service_script), "status"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace"
+    )
+    assert res.returncode == 0
+    out_upper = res.stdout.upper()
+    assert "BACKGROUND SERVICES ENGINE" in out_upper
+    assert "OPENSSH SERVER" in out_upper
+    assert "HTTP DROP SERVER" in out_upper
+    assert "KEX VNC DESKTOP" in out_upper
+    assert "TOR SOCKS5" in out_upper
+

@@ -56,13 +56,16 @@ echo -e "${YELLOW}[*] Step 1: Staging ASTERIX Termux deployment files...${NC}"
 # Core files
 cp "${ASTERIX_ROOT}/termux-mobile/asterix-termux-init.sh" "$STAGING_DIR/asterix-termux/"
 cp "${ASTERIX_ROOT}/termux-mobile/install-termux.sh"      "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/web-structure.sh" ]    && cp "${ASTERIX_ROOT}/termux-mobile/web-structure.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/termux-toolbox.sh" ]   && cp "${ASTERIX_ROOT}/termux-mobile/termux-toolbox.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/asterix-mobile.sh" ]   && cp "${ASTERIX_ROOT}/termux-mobile/asterix-mobile.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/target-tracker.sh" ]   && cp "${ASTERIX_ROOT}/termux-mobile/target-tracker.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/debian-rootless.sh" ]  && cp "${ASTERIX_ROOT}/termux-mobile/debian-rootless.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/asterix-ai-startup.sh" ] && cp "${ASTERIX_ROOT}/termux-mobile/asterix-ai-startup.sh" "$STAGING_DIR/asterix-termux/"
-[ -f "${ASTERIX_ROOT}/termux-mobile/setup-persistence.sh" ] && cp "${ASTERIX_ROOT}/termux-mobile/setup-persistence.sh" "$STAGING_DIR/asterix-termux/"
+mkdir -p "$STAGING_DIR/asterix-termux/termux-mobile"
+for mscript in \
+    asterix-termux-init.sh install-termux.sh web-structure.sh termux-toolbox.sh \
+    asterix-mobile.sh target-tracker.sh debian-rootless.sh asterix-ai-startup.sh \
+    setup-persistence.sh asterix-kex.sh asterix-nh.sh asterix-service.sh; do
+    if [ -f "${ASTERIX_ROOT}/termux-mobile/${mscript}" ]; then
+        cp "${ASTERIX_ROOT}/termux-mobile/${mscript}" "$STAGING_DIR/asterix-termux/"
+        cp "${ASTERIX_ROOT}/termux-mobile/${mscript}" "$STAGING_DIR/asterix-termux/termux-mobile/"
+    fi
+done
 
 # Master command dispatcher
 mkdir -p "$STAGING_DIR/asterix-termux/bin"

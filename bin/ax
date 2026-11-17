@@ -2137,6 +2137,70 @@ cmd_folder() {
     cmd_debian folder "$@"
 }
 
+cmd_kex() {
+    local kex_script=""
+    for cand in \
+        "$ASTERIX_DIR/termux-mobile/asterix-kex.sh" \
+        "/opt/ASTERIX-OS/termux-mobile/asterix-kex.sh" \
+        "$HOME/ASTERIX-OS/termux-mobile/asterix-kex.sh" \
+        "$(dirname "$0")/../termux-mobile/asterix-kex.sh"; do
+        if [ -f "$cand" ]; then
+            kex_script="$cand"
+            break
+        fi
+    done
+    if [ -n "$kex_script" ]; then
+        bash "$kex_script" "$@"
+    elif command -v asterix-kex >/dev/null 2>&1; then
+        asterix-kex "$@"
+    else
+        cmd_debian kex "$@"
+    fi
+}
+
+cmd_nh() {
+    local nh_script=""
+    for cand in \
+        "$ASTERIX_DIR/termux-mobile/asterix-nh.sh" \
+        "/opt/ASTERIX-OS/termux-mobile/asterix-nh.sh" \
+        "$HOME/ASTERIX-OS/termux-mobile/asterix-nh.sh" \
+        "$(dirname "$0")/../termux-mobile/asterix-nh.sh"; do
+        if [ -f "$cand" ]; then
+            nh_script="$cand"
+            break
+        fi
+    done
+    if [ -n "$nh_script" ]; then
+        bash "$nh_script" "$@"
+    elif command -v asterix-nh >/dev/null 2>&1; then
+        asterix-nh "$@"
+    else
+        cmd_debian "$@"
+    fi
+}
+
+cmd_service() {
+    local srv_script=""
+    for cand in \
+        "$ASTERIX_DIR/termux-mobile/asterix-service.sh" \
+        "/opt/ASTERIX-OS/termux-mobile/asterix-service.sh" \
+        "$HOME/ASTERIX-OS/termux-mobile/asterix-service.sh" \
+        "$(dirname "$0")/../termux-mobile/asterix-service.sh"; do
+        if [ -f "$cand" ]; then
+            srv_script="$cand"
+            break
+        fi
+    done
+    if [ -n "$srv_script" ]; then
+        bash "$srv_script" "$@"
+    elif command -v asterix-service >/dev/null 2>&1; then
+        asterix-service "$@"
+    else
+        echo -e "${C_RED}[!] Service manager not available on this platform.${C_RESET}"
+        return 1
+    fi
+}
+
 cmd_verify() {
     local verify_script=""
     for cand in \
@@ -7158,6 +7222,18 @@ case "$SUBCOMMAND" in
     folder|folders|workspace-dir)
         shift
         cmd_folder "$@"
+        ;;
+    kex|vnc|gui|desktop)
+        shift
+        cmd_kex "$@"
+        ;;
+    nh|nethunter)
+        shift
+        cmd_nh "$@"
+        ;;
+    service|services|daemon|daemons)
+        shift
+        cmd_service "$@"
         ;;
     verify|release-check|checksum)
         shift

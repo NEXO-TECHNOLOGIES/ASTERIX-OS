@@ -12,6 +12,9 @@ BOOT_SCRIPT="${MOBILE_DIR}/asterix-termux-init.sh"
 WEB_SCRIPT="${MOBILE_DIR}/web-structure.sh"
 TOOLBOX_SCRIPT="${MOBILE_DIR}/termux-toolbox.sh"
 DEBIAN_SCRIPT="${MOBILE_DIR}/debian-rootless.sh"
+KEX_SCRIPT="${MOBILE_DIR}/asterix-kex.sh"
+NH_SCRIPT="${MOBILE_DIR}/asterix-nh.sh"
+SERVICE_SCRIPT="${MOBILE_DIR}/asterix-service.sh"
 
 usage() {
     cat <<'USAGE'
@@ -26,6 +29,15 @@ Usage:
   asterix-mobile wake [on|off]
   asterix-mobile phantom
   asterix-mobile debian [shell|run|doctor|repair|status]
+  asterix-mobile kex [start|stop|status|passwd|x11|clean]
+  asterix-mobile nh [-r|-c <cmd>|kex|service]
+  asterix-mobile service [start|stop|restart|status] <name>
+  asterix-mobile keys [setup|reset]
+  asterix-mobile wifi [info|scan]
+  asterix-mobile torch [on|off]
+  asterix-mobile root [cmd...]
+  asterix-mobile kali-repo
+  asterix-mobile install <tools...>
   asterix-mobile folder [create|tree|list|fix-perms]
   asterix-mobile ai
   asterix-mobile web-structure <url> [--tree|--source|--endpoints|--dump <dir>]
@@ -44,6 +56,12 @@ Examples:
   asterix-mobile wake on
   asterix-mobile phantom
   asterix-mobile debian shell
+  asterix-mobile kex start
+  asterix-mobile nh -r
+  asterix-mobile service start sshd
+  asterix-mobile keys
+  asterix-mobile kali-repo
+  asterix-mobile install nmap metasploit-framework
   asterix-mobile folder create my_recon --template=recon
   asterix-mobile start --theme=neon
 USAGE
@@ -56,6 +74,9 @@ ensure_scripts() {
     [ -f "$WEB_SCRIPT" ] && chmod +x "$WEB_SCRIPT" 2>/dev/null || true
     [ -f "$TOOLBOX_SCRIPT" ] && chmod +x "$TOOLBOX_SCRIPT" 2>/dev/null || true
     [ -f "$DEBIAN_SCRIPT" ] && chmod +x "$DEBIAN_SCRIPT" 2>/dev/null || true
+    [ -f "$KEX_SCRIPT" ] && chmod +x "$KEX_SCRIPT" 2>/dev/null || true
+    [ -f "$NH_SCRIPT" ] && chmod +x "$NH_SCRIPT" 2>/dev/null || true
+    [ -f "$SERVICE_SCRIPT" ] && chmod +x "$SERVICE_SCRIPT" 2>/dev/null || true
 }
 
 cmd="${1:-help}"
@@ -137,6 +158,82 @@ case "$cmd" in
             "$DEBIAN_SCRIPT" "$@"
         elif [ -f "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" ] && command -v python3 >/dev/null 2>&1; then
             python3 "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" "$@"
+        else
+            echo "Debian rootless script not found: $DEBIAN_SCRIPT"
+            exit 1
+        fi
+        ;;
+    kex|vnc|gui|desktop)
+        if [ -f "$KEX_SCRIPT" ]; then
+            "$KEX_SCRIPT" "$@"
+        else
+            echo "KeX desktop engine not found: $KEX_SCRIPT"
+            exit 1
+        fi
+        ;;
+    nh|nethunter)
+        if [ -f "$NH_SCRIPT" ]; then
+            "$NH_SCRIPT" "$@"
+        else
+            echo "NetHunter CLI wrapper not found: $NH_SCRIPT"
+            exit 1
+        fi
+        ;;
+    service|services|daemon|daemons)
+        if [ -f "$SERVICE_SCRIPT" ]; then
+            "$SERVICE_SCRIPT" "$@"
+        else
+            echo "Service manager not found: $SERVICE_SCRIPT"
+            exit 1
+        fi
+        ;;
+    keys|keyboard|extra-keys)
+        if [ -f "$TOOLBOX_SCRIPT" ]; then
+            "$TOOLBOX_SCRIPT" keys "$@"
+        else
+            echo "Toolbox script not found: $TOOLBOX_SCRIPT"
+            exit 1
+        fi
+        ;;
+    wifi|wlan)
+        if [ -f "$TOOLBOX_SCRIPT" ]; then
+            "$TOOLBOX_SCRIPT" wifi "$@"
+        else
+            echo "Toolbox script not found: $TOOLBOX_SCRIPT"
+            exit 1
+        fi
+        ;;
+    torch|flashlight)
+        if [ -f "$TOOLBOX_SCRIPT" ]; then
+            "$TOOLBOX_SCRIPT" torch "$@"
+        else
+            echo "Toolbox script not found: $TOOLBOX_SCRIPT"
+            exit 1
+        fi
+        ;;
+    root|su|tsu)
+        if [ -f "$TOOLBOX_SCRIPT" ]; then
+            "$TOOLBOX_SCRIPT" root "$@"
+        else
+            echo "Toolbox script not found: $TOOLBOX_SCRIPT"
+            exit 1
+        fi
+        ;;
+    kali-repo|kali)
+        if [ -f "$DEBIAN_SCRIPT" ]; then
+            "$DEBIAN_SCRIPT" kali-repo "$@"
+        elif [ -f "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" ] && command -v python3 >/dev/null 2>&1; then
+            python3 "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" kali-repo "$@"
+        else
+            echo "Debian rootless script not found: $DEBIAN_SCRIPT"
+            exit 1
+        fi
+        ;;
+    install|pkg-install)
+        if [ -f "$DEBIAN_SCRIPT" ]; then
+            "$DEBIAN_SCRIPT" install "$@"
+        elif [ -f "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" ] && command -v python3 >/dev/null 2>&1; then
+            python3 "${ASTERIX_ROOT}/scripts-hub/ax-debian-manager.py" install "$@"
         else
             echo "Debian rootless script not found: $DEBIAN_SCRIPT"
             exit 1

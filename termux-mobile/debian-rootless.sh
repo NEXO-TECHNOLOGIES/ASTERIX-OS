@@ -102,7 +102,26 @@ case "$cmd" in
             echo -e "${GREEN}[OK] Rootless Debian configuration repaired.${NC}"
         fi
         ;;
+    kali-repo|kali)
+        echo -e "${CYAN}[*] Configuring Kali Linux Rolling Repositories...${NC}"
+        deb_root="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+        if [ -d "$deb_root" ]; then
+            mkdir -p "$deb_root/etc/apt/sources.list.d" "$deb_root/etc/apt/preferences.d"
+            printf "deb [trusted=yes] http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware\n" > "$deb_root/etc/apt/sources.list.d/kali.list" 2>/dev/null || true
+            printf "Package: *\nPin: release o=Kali\nPin-Priority: 100\n" > "$deb_root/etc/apt/preferences.d/kali.pref" 2>/dev/null || true
+            echo -e "${GREEN}[OK] Kali Linux repository enabled with APT pinning.${NC}"
+        fi
+        ;;
+    install|apt-install)
+        proot-distro login debian -- apt-get update && proot-distro login debian -- apt-get install -y "$@"
+        ;;
+    kex)
+        kex_script="${SCRIPT_DIR}/asterix-kex.sh"
+        if [ -f "$kex_script" ]; then
+            exec bash "$kex_script" "$@"
+        fi
+        ;;
     *)
-        echo "Usage: debian-rootless [shell|run|folder|doctor|fix]"
+        echo "Usage: debian-rootless [shell|run|folder|doctor|fix|kali-repo|install|kex]"
         ;;
 esac

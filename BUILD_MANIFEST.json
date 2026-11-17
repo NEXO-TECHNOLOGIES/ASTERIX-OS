@@ -3,7 +3,7 @@
   "codename": "Phantom",
   "version": "2.0.0",
   "release_stage": "production",
-  "rebuild_timestamp": "2026-10-02T03:46:43Z",
+  "rebuild_timestamp": "2026-11-17T18:13:19Z",
   "host_platform": {
     "os": "Windows 10 Pro",
     "architecture": "AMD64",
@@ -60,9 +60,9 @@
     "scripts-hub/ax-web-structure.py": "9ad691971e9f13981588690392404fb6af2f556342d67e0d774673a5523f4bd6",
     "scripts-hub/ax-mobile-toolbox.py": "dc8f0444e5d34e4ec918933721aa29b728c01780af564c686eaf4520c92b0121",
     "termux-mobile/web-structure.sh": "81587e48d875f89e0af7e06c1639929ce95ad2f7eb7287f61f5b163432903192",
-    "termux-mobile/termux-toolbox.sh": "bb441551b8d013b0c18da4e337116468d4dea1aa398a3eaa3695ceebd5c94e17",
-    "bin/ax": "088741930ba02bcbe0f272306210d194882540870f4e425f30011fe99d294003",
-    "bin/ax.ps1": "c88aca7299782c5d75dd4e919011d2a621961ee35e38547c69f6224828e82487",
+    "termux-mobile/termux-toolbox.sh": "dc6d093215f802c4bc9e4905c860c7b54ce1caddb3b13b5b5883997e21edfb0e",
+    "bin/ax": "28f8f3dd2aac32c3caa0760ac09daf28099abf5b4e8c48d122e1e68e01df7408",
+    "bin/ax.ps1": "89b89516a6f8bad973e18f7e521cd281fe876749f6c54ff4629e7563fb8a5336",
     "bin/ax.cmd": "489fce590d9a98126356ab5e61c36f717aaa0e5193339958d89e0d5f70911271",
     "os-computing/os_bridge.py": "19b72a20da1a515b0e38c4efbdcf6a37d70f88de2c0f982fefbc9aed3c25e9da"
   }

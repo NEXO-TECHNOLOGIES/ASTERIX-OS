@@ -35,6 +35,13 @@ usage() {
     echo -e "  ${C_CYAN}Available Commands:${C_RESET}"
     echo -e "    ${C_GREEN}battery | hw${C_RESET}        Hardware & battery health telemetry (temperature, mA, charge)"
     echo -e "    ${C_GREEN}net | dns${C_RESET}           Mobile network analysis & multi-DNS latency benchmark"
+    echo -e "    ${C_GREEN}wifi | wlan${C_RESET}          Android Wi-Fi telemetry (SSID, BSSID, RSSI, channel)"
+    echo -e "    ${C_GREEN}keys | keyboard${C_RESET}      Configure NetHunter-grade Termux extra-keys keyboard row"
+    echo -e "    ${C_GREEN}kex [cmd]${C_RESET}            NetHunter KeX graphical desktop manager (start, stop, status)"
+    echo -e "    ${C_GREEN}service [cmd]${C_RESET}        Background mobile services manager (ssh, web, tor, vnc)"
+    echo -e "    ${C_GREEN}nh [args]${C_RESET}            NetHunter compatibility launcher (-r for root, -c for cmd)"
+    echo -e "    ${C_GREEN}root | tsu${C_RESET}           Enter rooted Android shell (if su/tsu available)"
+    echo -e "    ${C_GREEN}torch [on|off]${C_RESET}      Hardware flashlight controller"
     echo -e "    ${C_GREEN}clean | purge${C_RESET}       Reclaim mobile disk space (purges pkg cache, /tmp, orphan logs)"
     echo -e "    ${C_GREEN}doctor | heal${C_RESET}       Diagnose & auto-repair broken Termux repos, curl, and PATH"
     echo -e "    ${C_GREEN}debian-doctor${C_RESET}       Diagnose Debian Rootless (PRoot) container health & DNS"
@@ -295,6 +302,126 @@ cmd_phantom() {
     echo ""
 }
 
+cmd_keys() {
+    echo -e "\n  ${C_CYAN}${C_BOLD}--- [ TERMUX NETHUNTER-GRADE EXTRA-KEYS CONFIGURATION ] ---${C_RESET}\n"
+    local termux_dir="$HOME/.termux"
+    local props_file="$termux_dir/termux.properties"
+    mkdir -p "$termux_dir" 2>/dev/null || true
+
+    if [ -f "$props_file" ] && [ ! -f "$props_file.bak" ]; then
+        cp "$props_file" "$props_file.bak" 2>/dev/null || true
+    fi
+
+    cat << 'EOF' > "$props_file"
+extra-keys = [ \
+  ['ESC','TAB','CTRL','ALT','-','|','/','HOME','UP','END'], \
+  ['~','PGUP','LEFT','DOWN','RIGHT','PGDN','ENTER'] \
+]
+bell-character = ignore
+EOF
+
+    if command -v termux-reload-settings >/dev/null 2>&1; then
+        termux-reload-settings 2>/dev/null || true
+    fi
+
+    echo -e "  ${C_GREEN}[OK] NetHunter-grade virtual keyboard row configured!${C_RESET}"
+    echo -e "  ${C_WHITE}Keys row: [ESC, TAB, CTRL, ALT, -, |, /, HOME, UP, END]${C_RESET}"
+    echo -e "  ${C_GRAY}Reloaded settings.${C_RESET}\n"
+}
+
+cmd_wifi() {
+    echo -e "\n  ${C_CYAN}${C_BOLD}--- [ ANDROID WI-FI NETWORK TELEMETRY ] ---${C_RESET}\n"
+    if command -v termux-wifi-connectioninfo >/dev/null 2>&1; then
+        local w_info; w_info=$(termux-wifi-connectioninfo 2>/dev/null || echo "{}")
+        local ssid; ssid=$(echo "$w_info" | grep -oE '"ssid":[[:space:]]*"[^"]+"' | cut -d'"' -f4 || echo "N/A")
+        local bssid; bssid=$(echo "$w_info" | grep -oE '"bssid":[[:space:]]*"[^"]+"' | cut -d'"' -f4 || echo "N/A")
+        local rssi; rssi=$(echo "$w_info" | grep -oE '"rssi":[[:space:]]*-?[0-9]+' | grep -oE '-?[0-9]+' || echo "N/A")
+        local speed; speed=$(echo "$w_info" | grep -oE '"link_speed_mbps":[[:space:]]*[0-9]+' | grep -oE '[0-9]+' || echo "N/A")
+        local freq; freq=$(echo "$w_info" | grep -oE '"frequency_mhz":[[:space:]]*[0-9]+' | grep -oE '[0-9]+' || echo "N/A")
+        local ip; ip=$(echo "$w_info" | grep -oE '"ip":[[:space:]]*"[^"]+"' | cut -d'"' -f4 || echo "N/A")
+
+        printf "    ${C_WHITE}SSID (Network):${C_RESET}     ${C_GREEN}%s${C_RESET}\n" "$ssid"
+        printf "    ${C_WHITE}BSSID (Access Pt):${C_RESET}  ${C_CYAN}%s${C_RESET}\n" "$bssid"
+        printf "    ${C_WHITE}Signal (RSSI):${C_RESET}      ${C_YELLOW}%s dBm${C_RESET}\n" "$rssi"
+        printf "    ${C_WHITE}Link Speed:${C_RESET}         ${C_MAGENTA}%s Mbps${C_RESET}\n" "$speed"
+        printf "    ${C_WHITE}Frequency:${C_RESET}          ${C_WHITE}%s MHz${C_RESET}\n" "$freq"
+        printf "    ${C_WHITE}Local IP:${C_RESET}            ${C_CYAN}%s${C_RESET}\n\n" "$ip"
+    else
+        echo -e "    ${C_YELLOW}[!] termux-wifi-connectioninfo not available.${C_RESET}"
+        echo -e "    ${C_GRAY}Install Termux:API app and package: pkg install termux-api${C_RESET}\n"
+        cmd_dns
+    fi
+}
+
+cmd_torch() {
+    local state="${1:-toggle}"
+    if command -v termux-torch >/dev/null 2>&1; then
+        case "$state" in
+            on|enable|1)
+                termux-torch on
+                echo -e "  ${C_GREEN}[OK] Hardware flashlight ON.${C_RESET}"
+                ;;
+            off|disable|0)
+                termux-torch off
+                echo -e "  ${C_YELLOW}[!] Hardware flashlight OFF.${C_RESET}"
+                ;;
+            *)
+                termux-torch on && sleep 1 && termux-torch off
+                echo -e "  ${C_CYAN}[*] Flashlight toggled.${C_RESET}"
+                ;;
+        esac
+    else
+        echo -e "  ${C_RED}[!] termux-torch not available (install termux-api).${C_RESET}"
+    fi
+}
+
+cmd_root() {
+    echo -e "\n  ${C_CYAN}${C_BOLD}--- [ ANDROID ROOT PRIVILEGE DETECTOR ] ---${C_RESET}\n"
+    if command -v tsu >/dev/null 2>&1; then
+        echo -e "  ${C_GREEN}[OK] 'tsu' root environment detected. Launching root shell...${C_RESET}\n"
+        exec tsu "$@"
+    elif command -v su >/dev/null 2>&1; then
+        echo -e "  ${C_GREEN}[OK] 'su' root binary detected. Launching root shell...${C_RESET}\n"
+        exec su "$@"
+    else
+        echo -e "  ${C_YELLOW}[!] Device is unrooted or root binary (su/tsu) not found.${C_RESET}"
+        echo -e "  ${C_CYAN}[i] Operating in 100% resilient rootless PRoot mode.${C_RESET}\n"
+    fi
+}
+
+cmd_kex() {
+    local kex_script="$HOME/ASTERIX-OS/termux-mobile/asterix-kex.sh"
+    [ -f "$kex_script" ] || kex_script="$(dirname "$0")/asterix-kex.sh"
+    if [ -f "$kex_script" ]; then
+        exec bash "$kex_script" "$@"
+    else
+        echo "KeX script not found: $kex_script"
+        exit 1
+    fi
+}
+
+cmd_service() {
+    local svc_script="$HOME/ASTERIX-OS/termux-mobile/asterix-service.sh"
+    [ -f "$svc_script" ] || svc_script="$(dirname "$0")/asterix-service.sh"
+    if [ -f "$svc_script" ]; then
+        exec bash "$svc_script" "$@"
+    else
+        echo "Service script not found: $svc_script"
+        exit 1
+    fi
+}
+
+cmd_nh() {
+    local nh_script="$HOME/ASTERIX-OS/termux-mobile/asterix-nh.sh"
+    [ -f "$nh_script" ] || nh_script="$(dirname "$0")/asterix-nh.sh"
+    if [ -f "$nh_script" ]; then
+        exec bash "$nh_script" "$@"
+    else
+        echo "NetHunter compatibility script not found: $nh_script"
+        exit 1
+    fi
+}
+
 ACTION="${1:-help}"
 shift || true
 
@@ -304,6 +431,27 @@ case "$ACTION" in
         ;;
     net|dns|network)
         cmd_dns "$@"
+        ;;
+    wifi|wlan)
+        cmd_wifi "$@"
+        ;;
+    keys|keyboard|termux-keys)
+        cmd_keys "$@"
+        ;;
+    kex|gui|desktop)
+        cmd_kex "$@"
+        ;;
+    service|services|daemon)
+        cmd_service "$@"
+        ;;
+    nh|nethunter)
+        cmd_nh "$@"
+        ;;
+    root|tsu|su)
+        cmd_root "$@"
+        ;;
+    torch|flashlight)
+        cmd_torch "$@"
         ;;
     clean|purge|optimize)
         cmd_clean "$@"

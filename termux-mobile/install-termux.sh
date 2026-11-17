@@ -485,8 +485,8 @@ fi
 log_step "Supply Chain Security" "PASS" "Zero unaudited repos cloned"
 echo -e "${GREEN}[[OK]] Supply chain secured: External clones eliminated; local packages audited.${NC}"
 
-# Step 12: Registering Mobile CLI Tools & Symlinks
-for tool in web-structure.sh termux-toolbox.sh target-tracker.sh asterix-ai-startup.sh debian-rootless.sh; do
+# Step 12: Registering Mobile CLI Tools & NetHunter Parity Symlinks
+for tool in web-structure.sh termux-toolbox.sh target-tracker.sh asterix-ai-startup.sh debian-rootless.sh asterix-kex.sh asterix-nh.sh asterix-service.sh asterix-mobile.sh; do
     [ -f "$ASTERIX_DIR/termux-mobile/$tool" ] && chmod +x "$ASTERIX_DIR/termux-mobile/$tool" 2>/dev/null || true
 done
 if [ -f "$ASTERIX_DIR/termux-mobile/web-structure.sh" ]; then
@@ -505,7 +505,28 @@ if [ -f "$ASTERIX_DIR/termux-mobile/asterix-mobile.sh" ]; then
     ln -sf "$ASTERIX_DIR/termux-mobile/asterix-mobile.sh" "$PREFIX/bin/asterix-mobile" 2>/dev/null || true
     ln -sf "$ASTERIX_DIR/termux-mobile/asterix-mobile.sh" "$PREFIX/bin/ax-mobile" 2>/dev/null || true
 fi
-log_step "CLI Tool Symlinks" "PASS" "Registered in $PREFIX/bin"
+if [ -f "$ASTERIX_DIR/termux-mobile/asterix-kex.sh" ]; then
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-kex.sh" "$PREFIX/bin/asterix-kex" 2>/dev/null || true
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-kex.sh" "$PREFIX/bin/kex" 2>/dev/null || true
+fi
+if [ -f "$ASTERIX_DIR/termux-mobile/asterix-nh.sh" ]; then
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-nh.sh" "$PREFIX/bin/asterix-nh" 2>/dev/null || true
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-nh.sh" "$PREFIX/bin/nh" 2>/dev/null || true
+fi
+if [ -f "$ASTERIX_DIR/termux-mobile/asterix-service.sh" ]; then
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-service.sh" "$PREFIX/bin/asterix-service" 2>/dev/null || true
+    ln -sf "$ASTERIX_DIR/termux-mobile/asterix-service.sh" "$PREFIX/bin/ax-service" 2>/dev/null || true
+fi
+log_step "CLI Tool Symlinks" "PASS" "kex, nh, service in $PREFIX/bin"
+
+# Step 13: Auto-configure NetHunter 2-Row Virtual Keyboard Extra-Keys
+if [ -x "$ASTERIX_DIR/termux-mobile/termux-toolbox.sh" ]; then
+    if bash "$ASTERIX_DIR/termux-mobile/termux-toolbox.sh" keys setup >/dev/null 2>&1; then
+        log_step "Termux Extra-Keys" "PASS" "NetHunter 2-row layout"
+    else
+        log_step "Termux Extra-Keys" "WARN" "Manual setup via ax-mobile keys"
+    fi
+fi
 
 # Android 12+ Phantom Process Killer check
 ANDROID_VER=$(getprop ro.build.version.release 2>/dev/null || echo "")
@@ -526,8 +547,8 @@ if [ -f "$HOME/ASTERIX-OS/ui-core/asterix-shell-env.sh" ]; then . "$HOME/ASTERIX
 if [ -t 1 ]; then
     [ -x "$PREFIX/bin/asterix-loader" ] && asterix-loader
     [ -x "$PREFIX/bin/asterix-ai-startup" ] && "$PREFIX/bin/asterix-ai-startup"
-    echo -e "\033[38;5;220mType '\033[1max\033[0m\033[38;5;220m' or '\033[1masterix\033[0m\033[38;5;220m' to enter the ASTERIX Security Sandbox.\033[0m"
-    echo -e "\033[38;5;141mTools: ax debian | ax folder | ax defender | ax undercover | ax darktrace | mobile-sys\033[0m\n"
+    echo -e "\033[38;5;220mType '\033[1max\033[0m\033[38;5;220m' or '\033[1mnh\033[0m\033[38;5;220m' to enter the ASTERIX Security Sandbox.\033[0m"
+    echo -e "\033[38;5;141mNetHunter Parity: kex start | nh -r | ax service status | ax debian kali-repo | mobile-sys\033[0m\n"
 fi
 AUTO
 fi
@@ -561,9 +582,11 @@ echo -e "${GREEN}${BOLD}══════════════════�
 echo -e "${GREEN}${BOLD}[[OK]] ASTERIX OS MOBILE INSTALLATION VERIFIED (0 ERRORS)${NC}"
 echo -e "${CYAN}Core OS Directory:${NC}     $ASTERIX_DIR"
 echo -e "${CYAN}Safe Local Storage:${NC}    $PERSIST_LOCAL"
-echo -e "${CYAN}Launch Commands:${NC}       Type ${YELLOW}ax${NC} or ${YELLOW}asterix${NC} anywhere in Termux"
+echo -e "${CYAN}Launch Commands:${NC}       Type ${YELLOW}ax${NC}, ${YELLOW}nh${NC}, or ${YELLOW}asterix${NC} anywhere in Termux"
+echo -e "${CYAN}KeX Desktop GUI:${NC}       ${YELLOW}kex start${NC} (VNC :1/5901) | ${YELLOW}kex x11${NC} | ${YELLOW}kex stop${NC}"
+echo -e "${CYAN}NetHunter CLI:${NC}         ${YELLOW}nh${NC} | ${YELLOW}nh -r${NC} (root) | ${YELLOW}nh -c \"<cmd>\"${NC}"
+echo -e "${CYAN}Background Services:${NC}   ${YELLOW}ax service status${NC} | ${YELLOW}ax service start sshd|http|tor|kex${NC}"
+echo -e "${CYAN}Kali Repositories:${NC}     ${YELLOW}ax debian kali-repo${NC} | ${YELLOW}ax debian install <tools>${NC}"
 echo -e "${CYAN}Debian Rootless:${NC}       ${YELLOW}ax debian${NC} | ${YELLOW}ax debian doctor${NC} | ${YELLOW}ax debian repair${NC}"
-echo -e "${CYAN}Mission Folder Engine:${NC} ${YELLOW}ax folder create <name> --template=recon|exploit|web${NC}"
-echo -e "${CYAN}Mobile System Center:${NC}  ${YELLOW}ax mobile-sys${NC} | ${YELLOW}termux-toolbox battery${NC}"
-echo -e "${CYAN}Defense & Hardening:${NC}   ${YELLOW}ax defender${NC} | ${YELLOW}ax secpol audit${NC} | ${YELLOW}ax undercover${NC}"
+echo -e "${CYAN}Mobile Hardware/HUD:${NC}   ${YELLOW}mobile-sys battery|wifi|torch|keys|phantom${NC}"
 echo -e "${GREEN}${BOLD}══════════════════════════════════════════════════════════════════════${NC}\n"

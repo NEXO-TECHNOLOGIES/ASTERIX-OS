@@ -806,6 +806,32 @@ class DebianHardener:
 
         return repairs
 
+    @staticmethod
+    def enable_kali_repo(custom_rootfs: Optional[Path] = None) -> List[str]:
+        """Configures official Kali Linux repository with APT pinning inside Debian rootless."""
+        rootfs = custom_rootfs or DebianEnvironment.get_debian_rootfs()
+        target_base = rootfs if rootfs else Path("/")
+        results = []
+
+        try:
+            sources_d = target_base / "etc/apt/sources.list.d"
+            sources_d.mkdir(parents=True, exist_ok=True)
+            kali_list = sources_d / "kali.list"
+            content = "deb [trusted=yes] http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware\n"
+            kali_list.write_text(content, encoding="utf-8")
+            results.append("Configured /etc/apt/sources.list.d/kali.list (Kali Rolling)")
+
+            pref_d = target_base / "etc/apt/preferences.d"
+            pref_d.mkdir(parents=True, exist_ok=True)
+            kali_pref = pref_d / "kali.pref"
+            pref_content = "Package: *\nPin: release o=Kali\nPin-Priority: 100\n"
+            kali_pref.write_text(pref_content, encoding="utf-8")
+            results.append("Configured /etc/apt/preferences.d/kali.pref (APT Pin-Priority: 100)")
+        except Exception as e:
+            results.append(f"Failed to configure Kali repo: {e}")
+
+        return results
+
 
 def print_doctor_report(results: Dict[str, Any]) -> None:
     print(BANNER)
@@ -919,7 +945,10 @@ def main():
         print(f"    {C_GREEN}folder list | tree{C_RESET}        Display tree of persistent directories")
         print(f"    {C_GREEN}folder fix-perms{C_RESET}          Fix all directory and file permissions")
         print(f"    {C_GREEN}backup [target.tar.gz]{C_RESET}     Create compressed snapshot of persistent vault")
-        print(f"    {C_GREEN}restore <target.tar.gz>{C_RESET}    Restore workspace snapshot\n")
+        print(f"    {C_GREEN}restore <target.tar.gz>{C_RESET}    Restore workspace snapshot")
+        print(f"    {C_GREEN}kali-repo{C_RESET}                  Configure official Kali Linux tool repositories")
+        print(f"    {C_GREEN}install <tools...>{C_RESET}        Install security packages inside Debian PRoot")
+        print(f"    {C_GREEN}kex [cmd]{C_RESET}                  Manage graphical desktop (NetHunter KeX)\n")
         sys.exit(0)
 
     sub = sys.argv[1].lower()
@@ -1015,6 +1044,35 @@ def main():
         else:
             print(BANNER)
             print(f"  {C_RED}[!] Restore failed: {res.get('message')}{C_RESET}\n")
+
+    elif sub in ("kali-repo", "kali"):
+        print(BANNER)
+        print(f"  {C_CYAN}{C_BOLD}[CONFIGURING KALI LINUX ROLLING REPOSITORIES]{C_RESET}\n")
+        res = DebianHardener.enable_kali_repo()
+        for r in res:
+            print(f"  {C_GREEN}[OK]{C_RESET} {r}")
+        print(f"\n  {C_GREEN}[OK] Kali Linux repository integrated with APT pinning (Priority 100).{C_RESET}")
+        print(f"  {C_WHITE}Run {C_CYAN}ax debian install <tool>{C_RESET} or {C_CYAN}apt install -t kali-rolling <tool>{C_RESET}\n")
+
+    elif sub in ("install", "apt-install", "pkg-install"):
+        pkgs = sys.argv[2:]
+        if not pkgs:
+            print(f"{C_RED}Error: Specify package(s) to install: ax debian install <pkg...>{C_RESET}")
+            sys.exit(1)
+        print(BANNER)
+        print(f"  {C_CYAN}[*] Installing packages inside Debian PRoot: {', '.join(pkgs)}...{C_RESET}\n")
+        if DebianEnvironment.is_inside_proot():
+            os.system(f"apt-get update && apt-get install -y {' '.join(pkgs)}")
+        else:
+            cmd = build_proot_login_command(["apt-get", "update", "&&", "apt-get", "install", "-y"] + pkgs)
+            os.execvp(cmd[0], cmd)
+
+    elif sub in ("kex", "gui", "desktop"):
+        kex_script = Path(__file__).resolve().parent.parent / "termux-mobile/asterix-kex.sh"
+        if kex_script.exists():
+            os.execv(str(kex_script), [str(kex_script)] + sys.argv[2:])
+        else:
+            print(f"{C_RED}Error: asterix-kex.sh not found at {kex_script}{C_RESET}")
 
     elif sub in ("tree", "dirs"):
         print_folder_tree()

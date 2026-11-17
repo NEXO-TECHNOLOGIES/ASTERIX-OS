@@ -676,6 +676,29 @@ switch ($Command.ToLower()) {
         }
     }
 
+    { $_ -in @("kex", "vnc", "gui", "desktop") } {
+        $debScript = Join-Path $AsterixRoot "scripts-hub\ax-debian-manager.py"
+        if ($RealPython -and (Test-Path $debScript)) {
+            & $RealPython $debScript "kex" @RemainingArgs
+        } else {
+            Write-Host "  [ERROR] Python runtime or ax-debian-manager.py not found." -ForegroundColor Red
+        }
+    }
+
+    { $_ -in @("nh", "nethunter") } {
+        $debScript = Join-Path $AsterixRoot "scripts-hub\ax-debian-manager.py"
+        if ($RealPython -and (Test-Path $debScript)) {
+            & $RealPython $debScript @RemainingArgs
+        } else {
+            Write-Host "  [ERROR] Python runtime or ax-debian-manager.py not found." -ForegroundColor Red
+        }
+    }
+
+    { $_ -in @("service", "services", "daemon", "daemons") } {
+        Write-Host "  [INFO] Mobile service daemon manager runs natively on Termux/Linux (ax service)." -ForegroundColor Cyan
+        Write-Host "         On Windows, use Get-Service or Docker Desktop for container services." -ForegroundColor Gray
+    }
+
     { $_ -in @("deb", "debs", "metapackage", "metapackages") } {
         $builderScript = Join-Path $AsterixRoot "scripts-hub\ax-deb-builder.py"
         if ($RealPython -and (Test-Path $builderScript)) {
@@ -941,6 +964,9 @@ switch ($Command.ToLower()) {
             Write-Host "    ax mobile-sys [action]          Mobile hardware HUD, battery health, DNS latency & cache cleaner"
             Write-Host "    ax verify                       Cryptographically audit codebase against SHA-256 manifest"
             Write-Host "    ax debian [doctor|fix|enter]    Debian PRoot container diagnostics, self-healing & shell"
+            Write-Host "    ax kex [start|stop|status]      NetHunter KeX desktop VNC / X11 engine"
+            Write-Host "    ax nh [-r|-c <cmd>]             NetHunter PRoot CLI shell and command execution"
+            Write-Host "    ax service [start|stop|status]  Mobile & background service daemon manager"
             Write-Host "    ax folder [new|template|ls]     Mission folder management with metadata & permission repair"
             Write-Host "    ax deb [build-all|meta]         Debian binary metapackage builder (.deb)"
             Write-Host "    ax repo [build|serve]           Local / self-hosted APT repository generator"
