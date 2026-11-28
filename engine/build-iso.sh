@@ -373,6 +373,25 @@ fi
 EOF
 chmod +x config/hooks/normal/0950-install-plymouth.hook.chroot
 
+# ASTERIX One UI 10.5 x Liquid Glass 26 & 1GB Low-RAM ZRAM/ROM Hook
+cat << 'EOF' > config/hooks/normal/0960-install-asterix-oneui.hook.chroot
+#!/bin/sh
+set -e
+echo ">>> [ASTERIX HOOK] Applying ASTERIX One UI 10.5 x Liquid Glass 26 Live Desktop..."
+if [ -f /etc/asterix/desktop-env/asterix-ui/apply-oneui-kex.sh ]; then
+    HOME=/etc/skel bash /etc/asterix/desktop-env/asterix-ui/apply-oneui-kex.sh || true
+fi
+mkdir -p /etc/sysctl.d
+cat << 'SYSCTL' > /etc/sysctl.d/99-asterix-lowram.conf
+# ASTERIX Live-ROM & ZRAM 1GB-3GB Compression Optimization
+vm.swappiness = 135
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 75
+vm.watermark_scale_factor = 200
+SYSCTL
+EOF
+chmod +x config/hooks/normal/0960-install-asterix-oneui.hook.chroot
+
 echo -e "${YELLOW}[*] Step 6: Building custom ASTERIX microkernel payload...${NC}"
 mkdir -p config/includes.binary/boot
 if [ -f "../../kernel/bin/asterix-microkernel.elf" ]; then

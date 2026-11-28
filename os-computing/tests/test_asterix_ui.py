@@ -101,3 +101,86 @@ def test_debian_manager_profiles_list():
     assert "pentest" in res.stdout
     assert "forensics" in res.stdout
     assert "osint" in res.stdout
+
+
+def test_ax_membox_1gb_tune_and_bench():
+    membox_script = REPO_ROOT / "scripts-hub" / "ax-membox.py"
+    assert membox_script.is_file()
+
+    res_tune = subprocess.run(
+        [sys.executable, str(membox_script), "tune", "--profile", "1gb"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    assert res_tune.returncode == 0
+    assert "zram0" in res_tune.stdout
+    assert "vm.swappiness = 135" in res_tune.stdout
+
+    res_bench = subprocess.run(
+        [sys.executable, str(membox_script), "bench", "--size-mb", "2"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    assert res_bench.returncode == 0
+    assert "RUNTIME PAGE COMPRESSION BENCHMARK" in res_bench.stdout
+    assert "Ratio:" in res_bench.stdout
+
+
+def test_asterix_game_engine_and_bin_hardening():
+    ext = ".exe" if sys.platform == "win32" else ""
+    game_bin = REPO_ROOT / "bin" / f"asterix-game-engine{ext}"
+    insp_bin = REPO_ROOT / "bin" / f"asterix-bin-inspector{ext}"
+    if not game_bin.is_file() or not insp_bin.is_file():
+        return
+
+    res_phys = subprocess.run(
+        [str(game_bin), "physics", "100", "30"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=20,
+    )
+    assert res_phys.returncode == 0
+    assert "FIXED-TIMESTEP 3D PHYSICS SOLVER" in res_phys.stdout
+    assert "Collisions Resolved:" in res_phys.stdout
+
+    res_ray = subprocess.run(
+        [str(game_bin), "raytrace", "64", "36"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=20,
+    )
+    assert res_ray.returncode == 0
+    assert "MULTI-THREADED PHONG RAYTRACER" in res_ray.stdout
+    assert "MRays/sec" in res_ray.stdout
+
+    res_insp = subprocess.run(
+        [str(insp_bin), str(game_bin), "--json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    assert res_insp.returncode == 0
+    report = json.loads(res_insp.stdout)
+    assert "hardening" in report
+    assert "score" in report["hardening"]
+
+
+def test_asterix_ui_liquid_glass_and_glassterm():
+    text = UI_SERVER.read_text(encoding="utf-8", errors="ignore")
+    assert "ONE UI 10.5" in text.upper()
+    assert "LIQUID GLASS 26" in text.upper()
+    assert "GLASS-TERM" in text
+    assert "backdrop-filter: blur" in text
+

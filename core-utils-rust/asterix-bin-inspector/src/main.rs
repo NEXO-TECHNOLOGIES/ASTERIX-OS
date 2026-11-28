@@ -68,6 +68,11 @@ pub struct BinaryReport {
     pub overall_entropy: f64,
     pub sections: Vec<SectionInfo>,
     pub suspicious_flags: Vec<String>,
+    pub has_pie: bool,
+    pub has_nx: bool,
+    pub has_canary: bool,
+    pub has_relro: bool,
+    pub hardening_score: u8,
 }
 
 fn calculate_entropy(data: &[u8]) -> f64 {
@@ -410,6 +415,29 @@ fn inspect_binary(path: &Path) -> io::Result<BinaryReport> {
         report.suspicious_flags.push(format!("Extremely high overall entropy ({:.2}/8.0). File is likely compressed, encrypted, or packed.", report.overall_entropy));
     }
 
+    // Exploit Mitigation & Binary Hardening Audit
+    let contains_bytes = |hay: &[u8], needle: &[u8]| -> bool {
+        hay.windows(needle.len()).any(|w| w == needle)
+    };
+    report.has_pie = report.file_type.contains("Shared Object")
+        || report.file_type.contains("PIE")
+        || report.file_type.contains("Dynamic");
+    report.has_nx = !report.sections.is_empty()
+        && !report.sections.iter().any(|s| s.is_executable && s.is_writable);
+    report.has_canary = contains_bytes(&buffer, b"__stack_chk_fail")
+        || contains_bytes(&buffer, b"__security_cookie")
+        || contains_bytes(&buffer, b"__GSHandlerCheck");
+    report.has_relro = contains_bytes(&buffer, b".got.plt")
+        || contains_bytes(&buffer, b"BIND_NOW")
+        || contains_bytes(&buffer, b".idata");
+
+    let mut score = 0u8;
+    if report.has_nx { score += 30; }
+    if report.has_pie { score += 30; }
+    if report.has_canary { score += 20; }
+    if report.has_relro { score += 20; }
+    report.hardening_score = score;
+
     Ok(report)
 }
 
@@ -513,6 +541,14 @@ fn print_report(report: &BinaryReport) {
         C_GREEN
     };
     println!(" {C_CYAN}► Shannon Entropy:{C_RESET} {entropy_color}{:.4} / 8.0000{C_RESET}", report.overall_entropy);
+    let score_color = if report.hardening_score >= 70 { C_GREEN } else if report.hardening_score >= 40 { C_YELLOW } else { C_RED };
+    println!(" {C_CYAN}► Hardening Score:{C_RESET} {score_color}{}/100{C_RESET} [NX:{} | PIE:{} | Canary:{} | RELRO:{}]",
+        report.hardening_score,
+        if report.has_nx { "ON" } else { "OFF" },
+        if report.has_pie { "ON" } else { "OFF" },
+        if report.has_canary { "ON" } else { "OFF" },
+        if report.has_relro { "ON" } else { "OFF" },
+    );
 
     if !report.suspicious_flags.is_empty() {
         println!("\n{C_RED}{C_BOLD} [!] SECURITY & PACKING ALERTS:{C_RESET}");
@@ -557,8 +593,9 @@ fn print_report(report: &BinaryReport) {
 }
 
 fn print_json_report(report: &BinaryReport) {
-    print!("{{\"file_name\":\"{}\",\"file_size\":{},\"format\":\"{}\",\"arch\":\"{}\",\"bitness\":\"{}\",\"entry_point\":{},\"entropy\":{:.4},\"sections\":[",
-        report.file_name, report.file_size, report.format, report.arch, report.bitness, report.entry_point, report.overall_entropy);
+    print!("{{\"file_name\":\"{}\",\"file_size\":{},\"format\":\"{}\",\"arch\":\"{}\",\"bitness\":\"{}\",\"entry_point\":{},\"entropy\":{:.4},\"hardening\":{{\"score\":{},\"nx\":{},\"pie\":{},\"canary\":{},\"relro\":{}}},\"sections\":[",
+        report.file_name, report.file_size, report.format, report.arch, report.bitness, report.entry_point, report.overall_entropy,
+        report.hardening_score, report.has_nx, report.has_pie, report.has_canary, report.has_relro);
     for (i, sec) in report.sections.iter().enumerate() {
         if i > 0 { print!(","); }
         print!("{{\"name\":\"{}\",\"vaddr\":{},\"size\":{},\"entropy\":{:.4},\"executable\":{},\"writable\":{}}}",

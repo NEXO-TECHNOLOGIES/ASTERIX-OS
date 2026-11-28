@@ -248,6 +248,14 @@ case "$cmd" in
             echo "    - Restricted by Android kernel/SELinux: Wi-Fi monitor injection, raw SYN/OS scans (requires su/tsu)."
         fi
         ;;
+    membox|zram|lowram)
+        if [ -f "${ASTERIX_ROOT}/scripts-hub/ax-membox.py" ] && command -v python3 >/dev/null 2>&1; then
+            python3 "${ASTERIX_ROOT}/scripts-hub/ax-membox.py" "$@"
+        else
+            echo "MemBox engine or python3 not available."
+            exit 1
+        fi
+        ;;
     kali-repo|kali)
         if [ -f "$DEBIAN_SCRIPT" ]; then
             "$DEBIAN_SCRIPT" kali-repo "$@"

@@ -2235,6 +2235,43 @@ cmd_ui() {
     "$py_bin" "${ax_root}/desktop-env/asterix-ui/asterix_ui_server.py" "$@"
 }
 
+cmd_membox() {
+    local mb_script=""
+    for cand in "$ASTERIX_DIR/scripts-hub/ax-membox.py" "/opt/ASTERIX-OS/scripts-hub/ax-membox.py" "$HOME/ASTERIX-OS/scripts-hub/ax-membox.py" "$(dirname "$0")/../scripts-hub/ax-membox.py"; do
+        if [ -f "$cand" ]; then
+            mb_script="$cand"
+            break
+        fi
+    done
+    local py_bin=""
+    for py in python3 python; do
+        command -v "$py" >/dev/null 2>&1 && { py_bin="$py"; break; }
+    done
+    if [ -n "$mb_script" ] && [ -n "$py_bin" ]; then
+        "$py_bin" "$mb_script" "$@"
+    else
+        echo -e "${C_RED}[!] scripts-hub/ax-membox.py or Python 3 not found.${C_RESET}"
+        return 1
+    fi
+}
+
+cmd_game() {
+    local root_dir
+    root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)"
+    if command -v asterix-game-engine >/dev/null 2>&1; then
+        asterix-game-engine "$@"
+    elif [ -x "${root_dir}/bin/asterix-game-engine" ]; then
+        "${root_dir}/bin/asterix-game-engine" "$@"
+    elif [ -f "${root_dir}/bin/asterix-game-engine.exe" ]; then
+        "${root_dir}/bin/asterix-game-engine.exe" "$@"
+    elif [ -x "${root_dir}/core-utils-rust/target/release/asterix-game-engine" ]; then
+        "${root_dir}/core-utils-rust/target/release/asterix-game-engine" "$@"
+    else
+        echo -e "${C_YELLOW}[*] Building asterix-game-engine via cargo...${C_RESET}"
+        cargo run --release --manifest-path "${root_dir}/core-utils-rust/Cargo.toml" -p asterix-game-engine -- "$@"
+    fi
+}
+
 cmd_verify() {
     local verify_script=""
     for cand in \
@@ -7272,6 +7309,14 @@ case "$SUBCOMMAND" in
     ui|oneui|asterix-ui|hud-ui)
         shift
         cmd_ui "$@"
+        ;;
+    membox|zram|lowram)
+        shift
+        cmd_membox "$@"
+        ;;
+    game|game-engine|physics)
+        shift
+        cmd_game "$@"
         ;;
     verify|release-check|checksum)
         shift

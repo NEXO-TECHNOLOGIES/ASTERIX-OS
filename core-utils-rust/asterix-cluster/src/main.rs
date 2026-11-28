@@ -12,6 +12,7 @@ mod mesh;
 mod scheduler;
 mod gaming_mode;
 mod ai_automation;
+mod ram_mesh;
 
 use std::env;
 use std::thread;
@@ -257,14 +258,47 @@ fn main() {
             let auto_accept = args.iter().any(|a| a == "--auto-accept" || a == "-y");
             cmd_daemon(auto_accept);
         }
+        "mesh-serve" | "ram-serve" => {
+            let port = args.get(2).and_then(|s| s.parse::<u16>().ok()).unwrap_or(ram_mesh::DEFAULT_RAM_POOL_PORT);
+            let max_mb = args.get(3).and_then(|s| s.parse::<usize>().ok()).unwrap_or(512);
+            ram_mesh::serve_ram_pool("0.0.0.0", port, max_mb);
+        }
+        "mesh-put" | "ram-put" => {
+            let addr = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:9450");
+            let key = args.get(3).map(String::as_str).unwrap_or("tensor0");
+            let val = args.get(4).map(String::as_str).unwrap_or("asterix-shard");
+            match ram_mesh::client_put(addr, key, val.as_bytes()) {
+                Ok(r) => println!("  [OK] RAM Mesh PUT {} ({} bytes) -> {}", key, val.len(), r),
+                Err(e) => eprintln!("  [!] RAM Mesh PUT failed: {}", e),
+            }
+        }
+        "mesh-get" | "ram-get" => {
+            let addr = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:9450");
+            let key = args.get(3).map(String::as_str).unwrap_or("tensor0");
+            match ram_mesh::client_get(addr, key) {
+                Ok(data) => println!("  [OK] RAM Mesh GET {} ({} bytes): {}", key, data.len(), String::from_utf8_lossy(&data)),
+                Err(e) => eprintln!("  [!] RAM Mesh GET failed: {}", e),
+            }
+        }
+        "mesh-stats" | "ram-stats" => {
+            let addr = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:9450");
+            match ram_mesh::client_stat(addr) {
+                Ok(r) => println!("  [OK] RAM Mesh Pool ({}) -> {}", addr, r),
+                Err(e) => eprintln!("  [!] RAM Mesh STAT failed: {}", e),
+            }
+        }
         _ => {
             print_banner();
             println!("  \x1b[1mUSAGE: asterix-cluster <command> [options]\x1b[0m\n");
             println!("  \x1b[38;5;51masterix-cluster status\x1b[0m             Display unified pooled CPU cores, GPUs, RAM & nodes");
             println!("  \x1b[38;5;51masterix-cluster probe\x1b[0m              Scan local hardware, SIMD assembly support & network");
-            println!("  \x1b[38;5;51masterix-cluster bench\x1b[0m              Run world-record AVX2 SIMD vector assembly benchmark");
-            println!("  \x1b[38;5;51masterix-cluster gaming [nodes]\x1b[0m       Engage Stable Gaming Mode (pools 2 to 50+ PCs for 1 game)");
+            println!("  \x1b[38;5;51masterix-cluster bench\x1b[0m              Run AVX2/SSE SIMD vector assembly benchmark");
+            println!("  \x1b[38;5;51masterix-cluster gaming [nodes]\x1b[0m       Multi-node workload planner & compute slice benchmark");
             println!("  \x1b[38;5;51masterix-cluster ai [nodes] [params_b]\x1b[0m Distributed AI Automation & Tensor Sharding (2 to 50+ PCs)");
+            println!("  \x1b[38;5;51masterix-cluster mesh-serve [port] [mb]\x1b[0m Serve idle RAM as a TCP object/tensor cache pool");
+            println!("  \x1b[38;5;51masterix-cluster mesh-put <addr> <k> <v>\x1b[0m Store tensor/object payload into remote idle RAM");
+            println!("  \x1b[38;5;51masterix-cluster mesh-get <addr> <k>\x1b[0m   Fetch tensor/object payload from remote RAM pool");
+            println!("  \x1b[38;5;51masterix-cluster mesh-stats <addr>\x1b[0m     Query live utilization of remote RAM pool");
             println!("  \x1b[38;5;51masterix-cluster daemon\x1b[0m             Run background node (prompts on new laptop detection)");
             println!("  \x1b[38;5;51masterix-cluster daemon --auto-accept\x1b[0m Headless mode (auto-clusters detected laptops/PCs)\n");
         }

@@ -1,0 +1,11 @@
+[package]
+name = "asterix-game-engine"
+version = "1.0.0"
+edition = "2021"
+description = "ASTERIX OS Fixed-Timestep 3D Physics, Spatial Hash & CPU Raytracing Engine"
+
+[[bin]]
+name = "asterix-game-engine"
+path = "src/main.rs"
+
+[dependencies]

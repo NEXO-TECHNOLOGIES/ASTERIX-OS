@@ -29,4 +29,9 @@ EOF
 chmod +x "${TARGET_ROOT}/etc/xdg/autostart/asterix-desktop.desktop"
 chmod +x "${SCRIPT_DIR}/autostart/asterix-init-desktop.sh"
 
-echo "[[OK]] ASTERIX OS Desktop Environment installed successfully."
+if [ -f "${SCRIPT_DIR}/asterix-ui/apply-oneui-kex.sh" ]; then
+    chmod +x "${SCRIPT_DIR}/asterix-ui/apply-oneui-kex.sh"
+    bash "${SCRIPT_DIR}/asterix-ui/apply-oneui-kex.sh" || true
+fi
+
+echo "[[OK]] ASTERIX OS Desktop Environment (One UI 10.5 x Liquid Glass) installed successfully."

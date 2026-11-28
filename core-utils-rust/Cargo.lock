@@ -27,6 +27,10 @@ name = "asterix-defender-core"
 version = "1.0.0"
 
 [[package]]
+name = "asterix-game-engine"
+version = "1.0.0"
+
+[[package]]
 name = "asterix-guard-engine"
 version = "1.0.0"
 

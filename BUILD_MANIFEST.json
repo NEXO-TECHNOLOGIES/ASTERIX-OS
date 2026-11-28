@@ -3,7 +3,7 @@
   "codename": "Phantom",
   "version": "2.0.0",
   "release_stage": "production",
-  "rebuild_timestamp": "2026-11-28T12:33:33Z",
+  "rebuild_timestamp": "2026-11-28T17:45:00Z",
   "host_platform": {
     "os": "Windows 10 Pro",
     "architecture": "AMD64",
@@ -53,7 +53,7 @@
     "boot-asm/asterix-simd-crypto.asm": "f37be5086ba59171ce12bd4f6c17bb81b610ae64cb93e7568cf178a11528e39d",
     "core-utils-c/src/asterix-crypto-core.c": "a85c1395b1ef14d2036efebe05a8f2e4f575df56073101fc6d623a7b39075903",
     "core-utils-c/src/asterix-packet-engine.c": "17c25907a3c512fc4cc85a8fdb84f8e13ba89e8d12212dbdda8c8a4c3c8f91ae",
-    "core-utils-rust/Cargo.toml": "f9ffbaf961416c3b613a39881788746ce9a1d128dfcca0e4ecd1f66502b7f7dc",
+    "core-utils-rust/Cargo.toml": "3f12b0d30e6dedee367c2a7236f05343acbf699bd48021199f460b4393335a61",
     "asterix-ai/cloud_memory.py": "9b621cfb520aa9c57ff0f92bcf8441860e9df6046d310c09969bc0095026bc4f",
     "asterix-ai/peak_brain.py": "5ced4ddef5271c8d2278afb034bda231f0c4473f97771cb5df8dbfaeb6f85af3",
     "asterix-ai/engine.py": "34642296662bb14cadc3eccce678d650a7af0e5b93b165bf2f51abdc502e6d14",
@@ -61,8 +61,8 @@
     "scripts-hub/ax-mobile-toolbox.py": "dc8f0444e5d34e4ec918933721aa29b728c01780af564c686eaf4520c92b0121",
     "termux-mobile/web-structure.sh": "81587e48d875f89e0af7e06c1639929ce95ad2f7eb7287f61f5b163432903192",
     "termux-mobile/termux-toolbox.sh": "dc6d093215f802c4bc9e4905c860c7b54ce1caddb3b13b5b5883997e21edfb0e",
-    "bin/ax": "0b4a7465783eb90d60ff74b72fa8faa71481b458e52ef3c39b30d45fe9c19b74",
-    "bin/ax.ps1": "b1d6dbbc50227abe8d4e9c80d1ed2aba0233f4574b7c52745acb99dc5a84fce2",
+    "bin/ax": "144b8c713f32e09939b7e1dbf824882c64ec996eab91a86dad4e215b61b9d4a6",
+    "bin/ax.ps1": "f9e731bd5cec8e89d7a3e6f391b98dccf93bb41ce1820069545a86e6c6edf6b9",
     "bin/ax.cmd": "489fce590d9a98126356ab5e61c36f717aaa0e5193339958d89e0d5f70911271",
     "os-computing/os_bridge.py": "19b72a20da1a515b0e38c4efbdcf6a37d70f88de2c0f982fefbc9aed3c25e9da"
   }

@@ -10,6 +10,7 @@ members = [
     "asterix-defender-core",
     "asterix-code-repair",
     "asterix-cluster",
+    "asterix-game-engine",
 ]
 resolver = "2"
 

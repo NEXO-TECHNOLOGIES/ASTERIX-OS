@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-ASTERIX UI — One UI-Inspired Cybernetic Desktop & Mobile Shell
+ASTERIX UI — One UI 10.5 x Liquid Glass 26 Cybernetic OS & Live-Boot Shell
 Zero External Dependencies (100% Python 3 Standard Library)
 
-Architecture:
-  - Viewing Area (Top 30%): Large title telemetry, clock, active Mission Mode,
-    CPU / RAM / Storage / Network HUD.
-  - Interaction Area (Bottom 70%): Thumb-reachable 24px squircle Quick Tiles,
-    Edge Panel arsenal drawer, Mission Context Switcher, Vault explorer,
-    and Ephemeral Scratch Sandbox (Temp-Space) with instant shred.
+Design & Systems Architecture:
+  - Viewing Area (Top 30%): Large One UI display header, live host clock,
+    active Mission Mode, CPU / RAM / MemBox Tier / Storage / Network HUD.
+  - Interaction Area (Bottom 70%): Liquid Glass 28px squircle cards,
+    embedded Glassy Futuristic Terminal (GlassTerm), Low-RAM MemBox tuner,
+    Fixed-Timestep 3D Game Engine runner, Idle-RAM Cluster Mesh monitor,
+    Mission Context Switcher, and Ephemeral Temp-Space Sandbox.
   - Supports Web UI (http://127.0.0.1:7777) and pure ANSI Terminal HUD (--tui).
 """
 
@@ -45,35 +46,42 @@ MISSION_MODES: Dict[str, Dict[str, Any]] = {
     "standard": {
         "label": "Standard OS",
         "accent": "#3B82F6",
-        "desc": "Balanced daily developer and systems telemetry workspace.",
+        "desc": "Balanced daily developer and live-boot systems workspace.",
         "services": ["sshd"],
         "env": {"ASTERIX_MODE": "standard", "ASTERIX_LOG_LEVEL": "info"},
     },
     "recon": {
         "label": "Recon Mode",
         "accent": "#00E5FF",
-        "desc": "Optimized for network mapping, DNS audits, and persistent scan logging.",
+        "desc": "Optimized for network mapping, DNS audits, and scan vaults.",
         "services": ["sshd", "tor"],
         "env": {"ASTERIX_MODE": "recon", "ASTERIX_VAULT_TARGET": "scans"},
     },
     "dev": {
         "label": "Dev Studio",
         "accent": "#10B981",
-        "desc": "Focuses workspace on Rust/C compilation, Debian PRoot, and Git trees.",
+        "desc": "Focuses runtime on Rust/C compilation, Debian PRoot, and Git.",
         "services": ["sshd", "http"],
         "env": {"ASTERIX_MODE": "dev", "CARGO_TERM_COLOR": "always"},
     },
     "stealth": {
         "label": "Stealth / Ghost",
         "accent": "#A855F7",
-        "desc": "Reduces telemetry noise, prioritizes Tor routing and encrypted scratch space.",
+        "desc": "Minimizes telemetry noise and prioritizes Temp-Space shredding.",
         "services": ["tor"],
         "env": {"ASTERIX_MODE": "stealth", "HISTFILE": "/dev/null"},
+    },
+    "lowram": {
+        "label": "1GB Eco Box",
+        "accent": "#06B6D4",
+        "desc": "Engages ZRAM compression + strict MemBox runtime limits.",
+        "services": [],
+        "env": {"ASTERIX_MODE": "lowram", "ASTERIX_MEMBOX_MAX_MB": "256"},
     },
     "recovery": {
         "label": "Recovery & Heal",
         "accent": "#F59E0B",
-        "desc": "Self-healing diagnostics for PRoot, locks, DNS resolvers, and manifests.",
+        "desc": "Self-healing diagnostics for PRoot, locks, DNS, and manifests.",
         "services": [],
         "env": {"ASTERIX_MODE": "recovery"},
     },
@@ -119,6 +127,18 @@ def _check_tcp_port(port: int) -> bool:
             return s.connect_ex(("127.0.0.1", port)) == 0
     except Exception:
         return False
+
+
+def _find_native_bin(name: str) -> str:
+    ext = ".exe" if sys.platform == "win32" else ""
+    cand = REPO_ROOT / "bin" / f"{name}{ext}"
+    if cand.is_file():
+        return str(cand)
+    rel = REPO_ROOT / "core-utils-rust" / "target" / "release" / f"{name}{ext}"
+    if rel.is_file():
+        return str(rel)
+    found = shutil.which(name)
+    return found or ""
 
 
 def collect_telemetry() -> Dict[str, Any]:
@@ -208,6 +228,12 @@ def collect_telemetry() -> Dict[str, Any]:
                 files = sum(1 for _ in entry.rglob("*") if _.is_file())
                 sandboxes.append({"name": entry.name, "path": str(entry), "files": files})
 
+    ram_tier = "STANDARD"
+    if 0 < mem_total_mb <= 1536:
+        ram_tier = "1GB-ECO"
+    elif 0 < mem_total_mb <= 3584:
+        ram_tier = "3GB-LOW"
+
     return {
         "hostname": socket.gethostname(),
         "os": platform.system(),
@@ -219,6 +245,7 @@ def collect_telemetry() -> Dict[str, Any]:
         "mem_total_mb": mem_total_mb,
         "mem_avail_mb": mem_avail_mb,
         "mem_used_pct": round(((mem_total_mb - mem_avail_mb) / mem_total_mb) * 100, 1) if mem_total_mb else 0.0,
+        "ram_tier": ram_tier,
         "disk_free_gb": disk_free_gb,
         "disk_total_gb": disk_total_gb,
         "battery_pct": battery_pct,
@@ -230,6 +257,7 @@ def collect_telemetry() -> Dict[str, Any]:
             "http_drop": _check_tcp_port(8080),
             "kex_vnc": _check_tcp_port(5901),
             "tor_socks": _check_tcp_port(9050),
+            "ram_mesh": _check_tcp_port(9450),
         },
         "vault_root": str(pdir),
         "sandboxes": sandboxes,
@@ -281,6 +309,63 @@ def shred_temp_sandboxes() -> Dict[str, Any]:
     return {"ok": True, "shredded_sandboxes": removed}
 
 
+def run_glass_command(raw_cmd: str) -> str:
+    """Executes safe built-in ASTERIX commands for the interactive GlassTerm."""
+    parts = raw_cmd.strip().split()
+    if not parts:
+        return ""
+    cmd = parts[0].lower()
+    arg = parts[1] if len(parts) > 1 else ""
+
+    if cmd == "help":
+        return (
+            "ASTERIX GlassTerm Commands:\n"
+            "  status          Show live CPU/RAM/ROM/Services telemetry\n"
+            "  membox [tune]   Inspect or plan 1GB-3GB ZRAM + runtime isolation\n"
+            "  membox bench    Benchmark live runtime memory page compression\n"
+            "  game            Run 120Hz fixed-timestep 3D physics solver\n"
+            "  game ray        Run multi-threaded Phong CPU raytracer\n"
+            "  mode <name>     Switch Mission Mode (standard/recon/dev/stealth/lowram/recovery)\n"
+            "  sandbox [shred] Create or zero-fill shred ephemeral Temp-Space\n"
+            "  probe [ip]      Quick TCP port probe on target\n"
+            "  doctor          Run Debian Rootless health diagnostics\n"
+            "  verify          Run SHA-256 supply-chain manifest check\n"
+            "  clear           Clear GlassTerm screen"
+        )
+    if cmd == "status":
+        return json.dumps(collect_telemetry(), indent=2)
+    if cmd == "membox":
+        mb_script = REPO_ROOT / "scripts-hub" / "ax-membox.py"
+        if not mb_script.exists():
+            return "[!] scripts-hub/ax-membox.py not found."
+        sub = arg if arg in ("tune", "bench", "status") else "status"
+        res = subprocess.run([sys.executable, str(mb_script), sub], capture_output=True, text=True, timeout=15)
+        return res.stdout.strip() or res.stderr.strip()
+    if cmd == "game":
+        gbin = _find_native_bin("asterix-game-engine")
+        if not gbin:
+            return "[!] asterix-game-engine binary not built. Run cargo build --release."
+        sub_args = ["raytrace", "240", "135"] if arg == "ray" else ["physics", "300", "90"]
+        res = subprocess.run([gbin] + sub_args, capture_output=True, text=True, timeout=20)
+        return res.stdout.strip() or res.stderr.strip()
+    if cmd == "mode":
+        if not arg:
+            return f"Active Mode: {get_active_mode()} | Available: {', '.join(MISSION_MODES.keys())}"
+        return json.dumps(set_active_mode(arg), indent=2)
+    if cmd == "sandbox":
+        if arg == "shred":
+            return json.dumps(shred_temp_sandboxes(), indent=2)
+        return json.dumps(create_temp_sandbox(arg or "glassterm"), indent=2)
+    if cmd == "probe":
+        return json.dumps(run_quick_action("probe_ports", arg or "127.0.0.1"), indent=2)
+    if cmd == "doctor":
+        return json.dumps(run_quick_action("debian_doctor", ""), indent=2)
+    if cmd == "verify":
+        r = run_quick_action("release_verify", "")
+        return r.get("output", json.dumps(r, indent=2))
+    return f"Unknown GlassTerm command: '{cmd}'. Type 'help' to list supported commands."
+
+
 def run_quick_action(action: str, arg: str = "") -> Dict[str, Any]:
     if action == "set_mode":
         return set_active_mode(arg)
@@ -288,10 +373,37 @@ def run_quick_action(action: str, arg: str = "") -> Dict[str, Any]:
         return create_temp_sandbox(arg or "mission")
     if action == "sandbox_shred":
         return shred_temp_sandboxes()
+    if action == "glass_cmd":
+        return {"ok": True, "output": run_glass_command(arg)}
+    if action == "membox_tune":
+        mb_script = REPO_ROOT / "scripts-hub" / "ax-membox.py"
+        if mb_script.exists():
+            prof = arg if arg in ("auto", "1gb", "2gb", "3gb", "standard") else "auto"
+            res = subprocess.run([sys.executable, str(mb_script), "tune", "--profile", prof], capture_output=True, text=True, timeout=15)
+            return {"ok": True, "output": res.stdout.strip()}
+        return {"ok": False, "error": "ax-membox.py not found"}
+    if action == "membox_bench":
+        mb_script = REPO_ROOT / "scripts-hub" / "ax-membox.py"
+        if mb_script.exists():
+            res = subprocess.run([sys.executable, str(mb_script), "bench", "--size-mb", "8"], capture_output=True, text=True, timeout=15)
+            return {"ok": True, "output": res.stdout.strip()}
+        return {"ok": False, "error": "ax-membox.py not found"}
+    if action == "game_physics":
+        gbin = _find_native_bin("asterix-game-engine")
+        if gbin:
+            res = subprocess.run([gbin, "physics", "400", "120"], capture_output=True, text=True, timeout=20)
+            return {"ok": True, "output": res.stdout.strip()}
+        return {"ok": False, "error": "asterix-game-engine binary not found"}
+    if action == "game_raytrace":
+        gbin = _find_native_bin("asterix-game-engine")
+        if gbin:
+            res = subprocess.run([gbin, "raytrace", "240", "135"], capture_output=True, text=True, timeout=20)
+            return {"ok": True, "output": res.stdout.strip()}
+        return {"ok": False, "error": "asterix-game-engine binary not found"}
     if action == "probe_ports":
         target = arg.strip() or "127.0.0.1"
         open_ports = []
-        for p in [22, 80, 443, 445, 5901, 7777, 8022, 8080, 9050]:
+        for p in [22, 80, 443, 445, 5901, 7777, 8022, 8080, 9050, 9450]:
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                     s.settimeout(0.25)
@@ -326,38 +438,55 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-<title>ASTERIX One UI — Cybernetic Command Shell</title>
+<title>ASTERIX One UI 10.5 x Liquid Glass 26</title>
 <style>
   :root {
-    --bg: #05070c;
-    --surface: #111622;
-    --surface-2: #182032;
-    --border: rgba(255,255,255,0.08);
-    --text: #f3f6fc;
-    --muted: #8b98b8;
+    --bg: #03060d;
+    --glass: rgba(18, 25, 42, 0.56);
+    --glass-strong: rgba(20, 29, 49, 0.72);
+    --glass-inner: rgba(255, 255, 255, 0.05);
+    --specular: rgba(255, 255, 255, 0.24);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f5f8ff;
+    --muted: #93a3c7;
     --accent: #3b82f6;
     --cyan: #00e5ff;
+    --violet: #a855f7;
     --green: #10b981;
-    --amber: #f59e0b;
-    --radius: 26px;
+    --radius: 28px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: radial-gradient(circle at top right, #0d1b33 0%, var(--bg) 55%);
+    background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: hidden;
+    position: relative;
   }
-  /* ONE UI VIEWING AREA (TOP ~30%) */
+  /* Liquid Glass 26 Ambient Mesh Orbs */
+  .aura {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(620px circle at 12% 10%, rgba(0, 229, 255, 0.18), transparent 60%),
+      radial-gradient(580px circle at 88% 18%, rgba(168, 85, 247, 0.18), transparent 60%),
+      radial-gradient(650px circle at 50% 92%, rgba(59, 130, 246, 0.16), transparent 65%);
+  }
+
+  /* ONE UI 10.5 VIEWING AREA (TOP ~28%) */
   .viewing-area {
-    padding: 36px 24px 20px;
-    max-width: 1120px;
+    position: relative;
+    z-index: 1;
+    padding: 34px 24px 18px;
+    max-width: 1180px;
     width: 100%;
     margin: 0 auto;
-    min-height: 27vh;
+    min-height: 26vh;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -370,164 +499,230 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
     flex-wrap: wrap;
     gap: 10px;
   }
-  .brand-chip {
+  .glass-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 7px 15px;
     border-radius: 999px;
-    background: rgba(59,130,246,0.14);
-    border: 1px solid rgba(59,130,246,0.35);
-    font-size: 12px;
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-top-color: var(--specular);
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--cyan);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
   }
   .hero-title {
-    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-size: clamp(2.1rem, 5vw, 3.3rem);
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
+    letter-spacing: -0.025em;
+    line-height: 1.04;
+    background: linear-gradient(120deg, #ffffff 30%, #7dd3fc 85%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   .hero-sub {
     color: var(--muted);
-    font-size: 0.96rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
+    font-size: 0.95rem;
   }
   .kpi-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 10px;
-    margin-top: 6px;
+    margin-top: 4px;
   }
   .kpi {
-    background: rgba(17,22,34,0.85);
+    background: var(--glass);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 12px 14px;
+    border-top-color: var(--specular);
+    border-radius: 20px;
+    padding: 12px 15px;
   }
-  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .kpi-val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+  .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+  .kpi-val { font-size: 1.12rem; font-weight: 700; margin-top: 4px; }
 
-  /* ONE UI INTERACTION AREA (BOTTOM ~70%) */
+  /* ONE UI INTERACTION ZONE (BOTTOM ~72%) */
   .interaction-area {
+    position: relative;
+    z-index: 1;
     flex: 1;
-    max-width: 1120px;
+    max-width: 1180px;
     width: 100%;
     margin: 0 auto;
-    padding: 10px 20px 92px;
+    padding: 10px 20px 96px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
     gap: 16px;
     align-content: start;
   }
   .card {
-    background: var(--surface);
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
     border: 1px solid var(--border);
+    border-top-color: var(--specular);
     border-radius: var(--radius);
     padding: 20px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.12);
   }
+  .card.wide { grid-column: 1 / -1; }
   .card h2 {
-    font-size: 0.95rem;
+    font-size: 0.84rem;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     color: var(--muted);
     margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
+
+  /* LIQUID GLASS FUTURISTIC TERMINAL */
+  .glass-term {
+    background: linear-gradient(160deg, rgba(8, 14, 28, 0.78), rgba(14, 22, 42, 0.66));
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    border-top-color: rgba(255, 255, 255, 0.34);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 229, 255, 0.08);
+  }
+  .term-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .term-dots { display: flex; gap: 7px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .term-title { font-size: 12px; font-weight: 600; color: var(--cyan); letter-spacing: 0.06em; }
+  .term-body {
+    padding: 14px 16px;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #d8f6ff;
+    height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term-prompt-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(0, 0, 0, 0.28);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .prompt-tag {
+    color: var(--cyan);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .term-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+    outline: none;
+  }
+
   .tile-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
   .tile {
-    background: var(--surface-2);
+    background: var(--glass-inner);
     border: 1px solid var(--border);
+    border-top-color: rgba(255,255,255,0.16);
     border-radius: 20px;
-    padding: 14px;
+    padding: 13px;
     color: var(--text);
     cursor: pointer;
     text-align: left;
-    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    transition: transform 0.16s cubic-bezier(.2,.8,.2,1), border-color 0.16s ease, background 0.16s ease;
   }
-  .tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .tile:hover { transform: translateY(-2px); border-color: var(--cyan); background: rgba(255,255,255,0.09); }
   .tile.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.28), rgba(0,229,255,0.12));
+    background: linear-gradient(135deg, rgba(59,130,246,0.34), rgba(0,229,255,0.16));
     border-color: var(--cyan);
   }
-  .tile-title { font-weight: 700; font-size: 0.92rem; }
-  .tile-sub { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+  .tile-title { font-weight: 700; font-size: 0.9rem; }
+  .tile-sub { font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
 
   .svc-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 12px;
+    padding: 9px 12px;
     border-radius: 16px;
-    background: var(--surface-2);
+    background: var(--glass-inner);
+    border: 1px solid rgba(255,255,255,0.06);
     margin-bottom: 8px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
-  .badge {
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-  }
-  .badge.on { background: rgba(16,185,129,0.18); color: var(--green); }
-  .badge.off { background: rgba(139,152,184,0.15); color: var(--muted); }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .badge.on { background: rgba(16,185,129,0.2); color: var(--green); }
+  .badge.off { background: rgba(147,163,199,0.14); color: var(--muted); }
 
-  .console-out {
-    background: #060911;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 12px;
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 12px;
-    color: #b8f3ff;
-    min-height: 120px;
-    max-height: 210px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
   input[type=text] {
     flex: 1;
-    background: var(--surface-2);
+    background: rgba(255,255,255,0.06);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 15px;
     padding: 10px 14px;
     color: var(--text);
     outline: none;
   }
   button.btn {
-    background: var(--accent);
+    background: linear-gradient(135deg, rgba(59,130,246,0.9), rgba(0,180,255,0.85));
     color: white;
-    border: none;
-    border-radius: 14px;
-    padding: 10px 14px;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 15px;
+    padding: 9px 14px;
     font-weight: 600;
+    font-size: 0.83rem;
     cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease;
   }
-  button.btn.warn { background: #dc2626; }
+  button.btn:hover { transform: translateY(-1px); filter: brightness(1.12); }
+  button.btn.warn { background: linear-gradient(135deg, #ef4444, #b91c1c); }
 
-  /* ONE UI FLOATING BOTTOM DOCK + EDGE PANEL HANDLE */
+  /* FLOATING LIQUID GLASS DOCK & EDGE ARSENAL HANDLE */
   .bottom-dock {
     position: fixed;
     bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(17,22,34,0.92);
-    backdrop-filter: blur(18px);
-    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(16, 23, 40, 0.72);
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-top-color: var(--specular);
     border-radius: 999px;
-    padding: 8px 14px;
+    padding: 7px 12px;
     display: flex;
-    gap: 8px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    gap: 6px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
     z-index: 40;
   }
   .dock-btn {
@@ -538,106 +733,140 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
     border-radius: 999px;
     font-weight: 600;
     cursor: pointer;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
   }
-  .dock-btn.active { background: var(--accent); color: #fff; }
+  .dock-btn.active { background: rgba(59,130,246,0.92); color: #fff; }
 
   .edge-handle {
     position: fixed;
     right: 0;
-    top: 42%;
+    top: 40%;
     width: 14px;
-    height: 88px;
-    background: linear-gradient(180deg, var(--cyan), var(--accent));
-    border-radius: 12px 0 0 12px;
+    height: 92px;
+    background: linear-gradient(180deg, var(--cyan), var(--violet));
+    border-radius: 14px 0 0 14px;
     cursor: pointer;
-    opacity: 0.82;
+    opacity: 0.85;
     z-index: 45;
   }
   .edge-drawer {
     position: fixed;
-    right: -310px;
-    top: 18%;
-    width: 290px;
-    background: rgba(17,22,34,0.97);
-    border: 1px solid rgba(0,229,255,0.3);
-    border-radius: 26px 0 0 26px;
+    right: -315px;
+    top: 15%;
+    width: 295px;
+    background: rgba(14, 20, 36, 0.86);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border: 1px solid rgba(0,229,255,0.32);
+    border-radius: 28px 0 0 28px;
     padding: 20px;
-    transition: right 0.2s ease;
+    transition: right 0.22s cubic-bezier(.2,.8,.2,1);
     z-index: 50;
   }
   .edge-drawer.open { right: 0; }
 </style>
 </head>
 <body>
+<div class="aura"></div>
 
 <section class="viewing-area">
   <div class="top-pill-row">
-    <span class="brand-chip">ASTERIX ONE UI // LINUX &amp; MOBILE SHELL</span>
-    <span class="brand-chip" id="modeBadge">MODE: STANDARD</span>
+    <span class="glass-pill">ASTERIX ONE UI 10.5 // LIQUID GLASS 26</span>
+    <span class="glass-pill" id="modeBadge">MODE: STANDARD</span>
   </div>
   <h1 class="hero-title" id="heroClock">ASTERIX OS</h1>
-  <div class="hero-sub" id="heroMeta">Loading live system telemetry...</div>
+  <div class="hero-sub" id="heroMeta">Initializing Live-Boot &amp; Host Telemetry...</div>
   <div class="kpi-strip">
     <div class="kpi"><div class="kpi-label">CPU / Load</div><div class="kpi-val" id="kpiCpu">--</div></div>
-    <div class="kpi"><div class="kpi-label">Memory</div><div class="kpi-val" id="kpiMem">--</div></div>
+    <div class="kpi"><div class="kpi-label">RAM / MemBox</div><div class="kpi-val" id="kpiMem">--</div></div>
     <div class="kpi"><div class="kpi-label">Storage Free</div><div class="kpi-val" id="kpiDisk">--</div></div>
-    <div class="kpi"><div class="kpi-label">Host IP / Power</div><div class="kpi-val" id="kpiNet">--</div></div>
+    <div class="kpi"><div class="kpi-label">Net / Power</div><div class="kpi-val" id="kpiNet">--</div></div>
   </div>
 </section>
 
 <main class="interaction-area">
+  <div class="card wide" style="padding: 14px;">
+    <div class="glass-term">
+      <div class="term-chrome">
+        <div class="term-dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <span class="term-title">GLASS-TERM // FROSTED INTERACTIVE CONSOLE</span>
+        <span style="font-size:11px;color:var(--muted);">Type 'help' or click quick tiles</span>
+      </div>
+      <div class="term-body" id="termBody">ASTERIX One UI 10.5 x Liquid Glass 26 Console Online.
+Type 'help' for MemBox (1GB ZRAM), 3D Physics Game Engine, Probes, and Modes.</div>
+      <div class="term-prompt-row">
+        <span class="prompt-tag">asterix@glass:~$</span>
+        <input class="term-input" id="termInput" placeholder="membox tune | game | game ray | mode lowram | status" onkeydown="if(event.key==='Enter') sendGlassCmd()" />
+        <button class="btn" onclick="sendGlassCmd()">Run</button>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
-    <h2>Mission Context Modes (Routines)</h2>
+    <h2>One UI Mission Modes (Routines)</h2>
     <div class="tile-grid" id="modeGrid"></div>
   </div>
 
   <div class="card">
-    <h2>Active Subsystems &amp; Daemons</h2>
+    <h2>Low-RAM MemBox &amp; Physics Game Engine</h2>
+    <div class="tile-grid">
+      <button class="tile" onclick="runTermPreset('membox tune')">
+        <div class="tile-title">1GB-3GB MemBox</div>
+        <div class="tile-sub">ZRAM + Live-ROM tune plan</div>
+      </button>
+      <button class="tile" onclick="runTermPreset('membox bench')">
+        <div class="tile-title">Compress Bench</div>
+        <div class="tile-sub">Measure live RAM page ratio</div>
+      </button>
+      <button class="tile" onclick="runTermPreset('game')">
+        <div class="tile-title">3D Physics Solver</div>
+        <div class="tile-sub">120Hz rigid-body collision test</div>
+      </button>
+      <button class="tile" onclick="runTermPreset('game ray')">
+        <div class="tile-title">Phong Raytracer</div>
+        <div class="tile-sub">Multi-threaded CPU frame test</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Daemons &amp; Idle-RAM Mesh</h2>
     <div id="svcList"></div>
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn" onclick="triggerAction('debian_doctor','')">Run Debian Doctor</button>
-      <button class="btn" onclick="triggerAction('release_verify','')">Verify SHA-256</button>
+    <div class="btn-row">
+      <button class="btn" onclick="runTermPreset('doctor')">Debian Doctor</button>
+      <button class="btn" onclick="runTermPreset('verify')">Verify SHA-256</button>
     </div>
   </div>
 
   <div class="card">
     <h2>Ephemeral Temp-Space Sandbox</h2>
     <div class="input-row">
-      <input type="text" id="sbLabel" placeholder="Sandbox label (e.g. payload-test)" />
-      <button class="btn" onclick="triggerAction('sandbox_create', document.getElementById('sbLabel').value)">Create</button>
+      <input type="text" id="sbLabel" placeholder="Sandbox label (e.g. payload-lab)" />
+      <button class="btn" onclick="triggerAction('sandbox_create', document.getElementById('sbLabel').value)">Box It</button>
       <button class="btn warn" onclick="triggerAction('sandbox_shred','')">Shred All</button>
     </div>
-    <div id="sbList" style="font-size:0.84rem;color:var(--muted);"></div>
-  </div>
-
-  <div class="card">
-    <h2>Quick Network Probe &amp; Telemetry Log</h2>
-    <div class="input-row">
-      <input type="text" id="probeHost" value="127.0.0.1" placeholder="Target IP or hostname" />
-      <button class="btn" onclick="triggerAction('probe_ports', document.getElementById('probeHost').value)">Probe Ports</button>
-    </div>
-    <div class="console-out" id="consoleOut">[OK] ASTERIX One UI ready. Select a Mission Mode or run diagnostics.</div>
+    <div id="sbList" style="font-size:0.83rem;color:var(--muted);"></div>
   </div>
 </main>
 
-<div class="edge-handle" title="Toggle Edge Arsenal Panel" onclick="toggleEdge()"></div>
+<div class="edge-handle" title="Edge Arsenal Drawer" onclick="toggleEdge()"></div>
 <aside class="edge-drawer" id="edgeDrawer">
   <h3 style="margin-bottom:10px;color:var(--cyan);">Edge Arsenal</h3>
-  <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Quick Linux &amp; NetHunter CLI shortcuts:</p>
-  <div class="svc-row"><span>Enter Debian</span><code>nh</code></div>
-  <div class="svc-row"><span>Root Shell</span><code>nh -r</code></div>
-  <div class="svc-row"><span>KeX Desktop</span><code>kex start</code></div>
-  <div class="svc-row"><span>Services</span><code>ax service status</code></div>
-  <div class="svc-row"><span>Tool Suites</span><code>ax debian profile</code></div>
-  <button class="btn" style="width:100%;margin-top:8px;" onclick="toggleEdge()">Close Drawer</button>
+  <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Live Boot, Glass Terminal &amp; CLI Shortcuts:</p>
+  <div class="svc-row"><span>Apply Glass Theme</span><code>ax ui theme</code></div>
+  <div class="svc-row"><span>1GB MemBox Box</span><code>ax membox tune</code></div>
+  <div class="svc-row"><span>3D Game Engine</span><code>ax game bench</code></div>
+  <div class="svc-row"><span>Cloud RAM Pool</span><code>ax cluster mesh-serve</code></div>
+  <div class="svc-row"><span>Binary Hardening</span><code>ax inspect &lt;bin&gt;</code></div>
+  <div class="svc-row"><span>Debian / KeX</span><code>nh | kex start</code></div>
+  <button class="btn" style="width:100%;margin-top:8px;" onclick="toggleEdge()">Close</button>
 </aside>
 
 <nav class="bottom-dock">
-  <button class="dock-btn active" onclick="refreshTelemetry()">Telemetry</button>
-  <button class="dock-btn" onclick="triggerAction('debian_doctor','')">Debian PRoot</button>
-  <button class="dock-btn" onclick="triggerAction('release_verify','')">Integrity</button>
-  <button class="dock-btn" onclick="toggleEdge()">Edge Panel</button>
+  <button class="dock-btn active" onclick="refreshTelemetry()">Live HUD</button>
+  <button class="dock-btn" onclick="runTermPreset('membox tune')">MemBox</button>
+  <button class="dock-btn" onclick="runTermPreset('game')">Game Engine</button>
+  <button class="dock-btn" onclick="toggleEdge()">Edge</button>
 </nav>
 
 <script>
@@ -645,9 +874,35 @@ function toggleEdge() {
   document.getElementById('edgeDrawer').classList.toggle('open');
 }
 
-function logOut(obj) {
-  const el = document.getElementById('consoleOut');
-  el.textContent = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+function appendTerm(text) {
+  const tb = document.getElementById('termBody');
+  tb.textContent += '\n' + text;
+  tb.scrollTop = tb.scrollHeight;
+}
+
+async function sendGlassCmd() {
+  const inp = document.getElementById('termInput');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  inp.value = '';
+  if (cmd.toLowerCase() === 'clear') {
+    document.getElementById('termBody').textContent = 'GlassTerm cleared.';
+    return;
+  }
+  appendTerm('asterix@glass:~$ ' + cmd);
+  const res = await fetch('/api/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'glass_cmd', arg: cmd })
+  });
+  const data = await res.json();
+  if (data.output) appendTerm(data.output);
+  await refreshTelemetry();
+}
+
+function runTermPreset(cmd) {
+  document.getElementById('termInput').value = cmd;
+  sendGlassCmd();
 }
 
 async function triggerAction(action, arg) {
@@ -657,7 +912,7 @@ async function triggerAction(action, arg) {
     body: JSON.stringify({ action, arg })
   });
   const data = await res.json();
-  logOut(data);
+  appendTerm(data.output || JSON.stringify(data, null, 2));
   await refreshTelemetry();
 }
 
@@ -666,7 +921,7 @@ async function refreshTelemetry() {
   const d = await res.json();
   document.getElementById('heroClock').textContent = `${d.hostname} // ${d.timestamp}`;
   document.getElementById('heroMeta').textContent =
-    `${d.os} (${d.arch}) | Termux: ${d.is_termux ? 'YES' : 'NO'} | Debian PRoot: ${d.debian_proot_ready ? 'READY' : 'HOST'}`;
+    `${d.os} (${d.arch}) | RAM Tier: ${d.ram_tier} | Termux: ${d.is_termux ? 'YES' : 'NO'} | Debian PRoot: ${d.debian_proot_ready ? 'READY' : 'HOST'}`;
   document.getElementById('modeBadge').textContent = `MODE: ${d.active_mode.toUpperCase()}`;
   document.getElementById('kpiCpu').textContent = `${d.cpu_cores} cores (${d.load_1m})`;
   document.getElementById('kpiMem').textContent = d.mem_total_mb ? `${d.mem_avail_mb}/${d.mem_total_mb} MB` : 'N/A';
@@ -759,7 +1014,7 @@ def render_tui_snapshot() -> None:
     print(f"\n{c_cyan}{c_bold}  +----------------------------------------------------------------------+")
     print(f"  |                    ASTERIX ONE UI // VIEWING HUD                     |")
     print(f"  +----------------------------------------------------------------------+{c_reset}")
-    print(f"    Host: {c_bold}{t['hostname']}{c_reset} ({t['os']} / {t['arch']})   Clock: {t['timestamp']}")
+    print(f"    Host: {c_bold}{t['hostname']}{c_reset} ({t['os']} / {t['arch']})   Tier: {t['ram_tier']}   Clock: {t['timestamp']}")
     print(f"    Mode: {c_green}{t['active_mode'].upper()}{c_reset}   CPU: {t['cpu_cores']} cores ({t['load_1m']})   IP: {t['local_ip']}")
     print(f"    RAM:  {t['mem_avail_mb']}/{t['mem_total_mb']} MB free   Disk: {t['disk_free_gb']}/{t['disk_total_gb']} GB free")
     print(f"\n{c_cyan}{c_bold}  +----------------------------------------------------------------------+")
@@ -768,12 +1023,12 @@ def render_tui_snapshot() -> None:
     for key, info in t["modes"].items():
         mark = "[*]" if key == t["active_mode"] else "[ ]"
         print(f"    {mark} {key:<10} - {c_dim}{info['desc']}{c_reset}")
-    print(f"\n    Services: sshd={'ON' if t['services']['sshd'] else 'OFF'} | kex={'ON' if t['services']['kex_vnc'] else 'OFF'} | tor={'ON' if t['services']['tor_socks'] else 'OFF'} | http={'ON' if t['services']['http_drop'] else 'OFF'}")
-    print(f"    Launch Web UI: {c_yellow}ax ui start --port 7777{c_reset}\n")
+    print(f"\n    Services: sshd={'ON' if t['services']['sshd'] else 'OFF'} | kex={'ON' if t['services']['kex_vnc'] else 'OFF'} | tor={'ON' if t['services']['tor_socks'] else 'OFF'} | ram_mesh={'ON' if t['services']['ram_mesh'] else 'OFF'}")
+    print(f"    Launch Glass Web UI: {c_yellow}ax ui start --port 7777{c_reset}\n")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="ASTERIX One UI Desktop & Mobile Shell")
+    parser = argparse.ArgumentParser(description="ASTERIX One UI 10.5 x Liquid Glass 26 Shell")
     parser.add_argument("command", nargs="?", default="start", choices=["start", "tui", "status", "mode", "sandbox"], help="Action to perform")
     parser.add_argument("value", nargs="?", default="", help="Optional argument (mode name or sandbox subcommand)")
     parser.add_argument("--port", type=int, default=7777, help="HTTP bind port (default: 7777)")
@@ -802,7 +1057,7 @@ def main() -> None:
 
     socketserver.TCPServer.allow_reuse_address = True
     url = f"http://{args.host}:{args.port}"
-    print(f"[OK] ASTERIX One UI active at {url} (Ctrl+C to stop)")
+    print(f"[OK] ASTERIX One UI 10.5 x Liquid Glass 26 active at {url} (Ctrl+C to stop)")
     if not args.no_browser:
         try:
             webbrowser.open(url)

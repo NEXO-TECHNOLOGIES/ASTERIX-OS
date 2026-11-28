@@ -708,6 +708,24 @@ switch ($Command.ToLower()) {
         }
     }
 
+    { $_ -in @("membox", "zram", "lowram") } {
+        $mbScript = Join-Path $AsterixRoot "scripts-hub\ax-membox.py"
+        if ($RealPython -and (Test-Path $mbScript)) {
+            & $RealPython $mbScript @RemainingArgs
+        } else {
+            Write-Host "  [ERROR] Python runtime or ax-membox.py not found." -ForegroundColor Red
+        }
+    }
+
+    { $_ -in @("game", "game-engine", "physics") } {
+        $gameExe = Join-Path $AsterixRoot "bin\asterix-game-engine.exe"
+        if (Test-Path $gameExe) {
+            & $gameExe @RemainingArgs
+        } else {
+            Write-Host "  [ERROR] bin\asterix-game-engine.exe not built." -ForegroundColor Red
+        }
+    }
+
     { $_ -in @("deb", "debs", "metapackage", "metapackages") } {
         $builderScript = Join-Path $AsterixRoot "scripts-hub\ax-deb-builder.py"
         if ($RealPython -and (Test-Path $builderScript)) {
@@ -977,6 +995,8 @@ switch ($Command.ToLower()) {
             Write-Host "    ax nh [-r|-c <cmd>]             NetHunter PRoot CLI shell and command execution"
             Write-Host "    ax service [start|stop|status]  Mobile & background service daemon manager"
             Write-Host "    ax ui [start|tui|mode|sandbox]  ASTERIX One UI cybernetic shell & telemetry HUD"
+            Write-Host "    ax membox [status|tune|bench]   1GB-3GB low-RAM runtime isolation & ZRAM tuner"
+            Write-Host "    ax game [physics|raytrace|sim]  Fixed-timestep 3D physics & Phong raytracing engine"
             Write-Host "    ax folder [new|template|ls]     Mission folder management with metadata & permission repair"
             Write-Host "    ax deb [build-all|meta]         Debian binary metapackage builder (.deb)"
             Write-Host "    ax repo [build|serve]           Local / self-hosted APT repository generator"
