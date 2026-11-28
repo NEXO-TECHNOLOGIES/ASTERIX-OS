@@ -121,7 +121,10 @@ case "$cmd" in
             exec bash "$kex_script" "$@"
         fi
         ;;
+    profile|suite)
+        echo -e "${CYAN}[*] Tool profile '${1:-list}' requires Python 3 engine (pkg install python).${NC}"
+        ;;
     *)
-        echo "Usage: debian-rootless [shell|run|folder|doctor|fix|kali-repo|install|kex]"
+        echo "Usage: debian-rootless [shell|run|folder|doctor|fix|profile|kali-repo|install|kex]"
         ;;
 esac

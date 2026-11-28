@@ -36,6 +36,8 @@ Usage:
   asterix-mobile wifi [info|scan]
   asterix-mobile torch [on|off]
   asterix-mobile root [cmd...]
+  asterix-mobile caps
+  asterix-mobile ui [start|tui|theme|mode|sandbox]
   asterix-mobile kali-repo
   asterix-mobile install <tools...>
   asterix-mobile folder [create|tree|list|fix-perms]
@@ -59,6 +61,8 @@ Examples:
   asterix-mobile kex start
   asterix-mobile nh -r
   asterix-mobile service start sshd
+  asterix-mobile ui tui
+  asterix-mobile caps
   asterix-mobile keys
   asterix-mobile kali-repo
   asterix-mobile install nmap metasploit-framework
@@ -105,6 +109,9 @@ case "$cmd" in
     scan|netscan|portscan)
         target="${1:-127.0.0.1}"
         shift || true
+        if [ "$(id -u 2>/dev/null || echo 1000)" -ne 0 ] && [ -n "${PREFIX:-}" ]; then
+            echo "[INFO] Rootless Termux mode: using unprivileged TCP connect probe (SYN/OS raw sockets require root)."
+        fi
         if command -v asterix-net-sentinel >/dev/null 2>&1; then
             asterix-net-sentinel "$target" --ports top20 -t 20 "$@"
         elif [ -x "${ASTERIX_ROOT}/bin/asterix-net-sentinel" ]; then
@@ -217,6 +224,28 @@ case "$cmd" in
         else
             echo "Toolbox script not found: $TOOLBOX_SCRIPT"
             exit 1
+        fi
+        ;;
+    ui|oneui|asterix-ui)
+        if [ -f "${ASTERIX_ROOT}/desktop-env/asterix-ui/asterix_ui_server.py" ] && command -v python3 >/dev/null 2>&1; then
+            if [ "${1:-}" = "theme" ]; then
+                bash "${ASTERIX_ROOT}/desktop-env/asterix-ui/apply-oneui-kex.sh"
+            else
+                python3 "${ASTERIX_ROOT}/desktop-env/asterix-ui/asterix_ui_server.py" "$@"
+            fi
+        else
+            echo "ASTERIX One UI engine or python3 not available."
+            exit 1
+        fi
+        ;;
+    caps|capabilities|perms)
+        echo "ASTERIX Mobile Capability Audit:"
+        if [ "$(id -u 2>/dev/null || echo 1000)" -eq 0 ]; then
+            echo "  [ROOT] Running with UID 0 (raw sockets, SYN scan, su mounts available)."
+        else
+            echo "  [ROOTLESS] Running as unprivileged Android app UID ($(id -u 2>/dev/null || echo 'user'))."
+            echo "    - Supported: TCP connect scans, web/API audits, SSH/HTTP/Tor, KeX GUI, Debian PRoot, One UI."
+            echo "    - Restricted by Android kernel/SELinux: Wi-Fi monitor injection, raw SYN/OS scans (requires su/tsu)."
         fi
         ;;
     kali-repo|kali)

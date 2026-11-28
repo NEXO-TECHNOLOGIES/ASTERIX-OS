@@ -24,6 +24,7 @@
 import os
 import sys
 import json
+import shlex
 import shutil
 import socket
 import subprocess
@@ -100,6 +101,30 @@ FOLDER_TEMPLATES: Dict[str, Dict[str, Any]] = {
         "desc": "Development environment for scripts, tools, and binaries",
         "subdirs": ["src", "bin", "tests", "docs", "config", "build"],
         "readme": "# Development Workspace\n\nCreated: {timestamp}\n* Source code in src/\n* Compiled binaries in bin/\n"
+    }
+}
+
+# Curated Debian Rootless Tool Profiles (Conflict-free ARM64/AMD64 suites)
+DEBIAN_PROFILES: Dict[str, Dict[str, Any]] = {
+    "pentest": {
+        "desc": "Core network auditing & exploitation toolkit",
+        "packages": ["nmap", "netcat-openbsd", "hydra", "sqlmap", "nikto", "dnsutils", "whois", "curl"]
+    },
+    "web": {
+        "desc": "Web application security & API enumeration suite",
+        "packages": ["sqlmap", "nikto", "dirb", "curl", "jq", "httpie", "python3-requests"]
+    },
+    "dev": {
+        "desc": "Systems engineering & compiler toolchain (C/Python/Git)",
+        "packages": ["build-essential", "clang", "gdb", "git", "python3-pip", "python3-venv", "tmux"]
+    },
+    "forensics": {
+        "desc": "Binary triage, firmware extraction & metadata forensics",
+        "packages": ["binwalk", "exiftool", "hexedit", "sqlite3", "radare2", "file", "binutils"]
+    },
+    "osint": {
+        "desc": "Passive intelligence, Tor routing & DNS/WHOIS toolkit",
+        "packages": ["whois", "dnsutils", "tor", "torsocks", "curl", "jq", "python3-pip"]
     }
 }
 
@@ -766,10 +791,10 @@ class DebianHardener:
         except Exception as e:
             repairs.append(f"Failed to configure /etc/hosts: {e}")
 
-        # 6. Configure UTF-8 Locale & Environment
+        # 6. Configure UTF-8 Locale, GUI/Audio Bridge & /etc/mtab
         try:
             env_file = target_base / "etc/environment"
-            env_content = "LANG=C.UTF-8\nLC_ALL=C.UTF-8\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/ASTERIX-OS/bin\n"
+            env_content = "LANG=C.UTF-8\nLC_ALL=C.UTF-8\nDISPLAY=:1\nPULSE_SERVER=127.0.0.1:4713\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/ASTERIX-OS/bin\n"
             env_file.write_text(env_content, encoding="utf-8")
 
             profile_d = target_base / "etc/profile.d"
@@ -778,12 +803,25 @@ class DebianHardener:
             ast_profile.write_text(
                 'export LANG=C.UTF-8\n'
                 'export LC_ALL=C.UTF-8\n'
+                'export DISPLAY="${DISPLAY:-:1}"\n'
+                'export PULSE_SERVER="${PULSE_SERVER:-127.0.0.1:4713}"\n'
                 'export PATH="/opt/ASTERIX-OS/bin:/opt/ASTERIX-OS/scripts-hub:$PATH"\n'
                 'alias ax="/opt/ASTERIX-OS/bin/ax"\n'
                 'alias asterix="/opt/ASTERIX-OS/bin/ax"\n',
                 encoding="utf-8"
             )
-            repairs.append("Configured clean UTF-8 environment and PATH in /etc/environment and profile.d")
+
+            marker_file = target_base / "etc/asterix_proot_marker"
+            marker_file.write_text("ASTERIX-DEBIAN-PROOT-v3.2\n", encoding="utf-8")
+
+            mtab_path = target_base / "etc/mtab"
+            if not mtab_path.exists() and not mtab_path.is_symlink():
+                try:
+                    os.symlink("/proc/self/mounts", str(mtab_path))
+                except Exception:
+                    pass
+
+            repairs.append("Configured UTF-8 locale, KeX DISPLAY/PulseAudio bridge, and /etc/mtab in profile.d")
         except Exception as e:
             repairs.append(f"Failed to configure environment: {e}")
 
@@ -930,6 +968,18 @@ def build_proot_login_command(passthrough: List[str]) -> List[str]:
     return cmd
 
 
+def _install_debian_packages(pkgs: List[str]) -> None:
+    """Safely updates APT indexes and installs requested packages inside Debian PRoot."""
+    quoted = " ".join(shlex.quote(p) for p in pkgs)
+    shell_cmd = f"apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y {quoted}"
+    if DebianEnvironment.is_inside_proot():
+        rc = subprocess.call(["bash", "-c", shell_cmd])
+        sys.exit(rc)
+    else:
+        cmd = build_proot_login_command(["bash", "-c", shell_cmd])
+        os.execvp(cmd[0], cmd)
+
+
 def main():
     if len(sys.argv) < 2:
         print_status()
@@ -940,6 +990,7 @@ def main():
         print(f"    {C_GREEN}doctor [--fix]{C_RESET}            Diagnose all rootless health indicators")
         print(f"    {C_GREEN}repair | fix{C_RESET}              Auto-heal all rootless issues (APT, DNS, SHM, dirs)")
         print(f"    {C_GREEN}status{C_RESET}                    Display subsystem status and storage usage")
+        print(f"    {C_GREEN}profile <name|list>{C_RESET}       Install curated tool suite (pentest, web, dev, forensics, osint)")
         print(f"    {C_GREEN}folder create <name>{C_RESET}      Create new resilient folder with template")
         print(f"    {C_GREEN}folder template <n> <t>{C_RESET}   Create folder with template (recon, exploit, web, dev)")
         print(f"    {C_GREEN}folder list | tree{C_RESET}        Display tree of persistent directories")
@@ -1054,6 +1105,25 @@ def main():
         print(f"\n  {C_GREEN}[OK] Kali Linux repository integrated with APT pinning (Priority 100).{C_RESET}")
         print(f"  {C_WHITE}Run {C_CYAN}ax debian install <tool>{C_RESET} or {C_CYAN}apt install -t kali-rolling <tool>{C_RESET}\n")
 
+    elif sub in ("profile", "profiles", "suite"):
+        target_profile = sys.argv[2].lower() if len(sys.argv) > 2 else "list"
+        if target_profile in ("list", "ls", "help"):
+            print(BANNER)
+            print(f"  {C_CYAN}{C_BOLD}[DEBIAN ROOTLESS CURATED TOOL PROFILES]{C_RESET}\n")
+            for pname, pinfo in DEBIAN_PROFILES.items():
+                print(f"    {C_GREEN}{pname:<12}{C_RESET} {pinfo['desc']}")
+                print(f"                 Packages: {C_DIM}{', '.join(pinfo['packages'])}{C_RESET}")
+            print(f"\n  Install any suite: {C_CYAN}ax debian profile <name>{C_RESET}\n")
+            sys.exit(0)
+        if target_profile not in DEBIAN_PROFILES:
+            print(f"{C_RED}Error: Unknown profile '{target_profile}'. Available: {', '.join(DEBIAN_PROFILES.keys())}{C_RESET}")
+            sys.exit(1)
+        pkgs = DEBIAN_PROFILES[target_profile]["packages"]
+        print(BANNER)
+        print(f"  {C_CYAN}[*] Deploying '{target_profile}' profile ({len(pkgs)} packages): {', '.join(pkgs)}...{C_RESET}\n")
+        DebianHardener.repair_all()
+        _install_debian_packages(pkgs)
+
     elif sub in ("install", "apt-install", "pkg-install"):
         pkgs = sys.argv[2:]
         if not pkgs:
@@ -1061,11 +1131,7 @@ def main():
             sys.exit(1)
         print(BANNER)
         print(f"  {C_CYAN}[*] Installing packages inside Debian PRoot: {', '.join(pkgs)}...{C_RESET}\n")
-        if DebianEnvironment.is_inside_proot():
-            os.system(f"apt-get update && apt-get install -y {' '.join(pkgs)}")
-        else:
-            cmd = build_proot_login_command(["apt-get", "update", "&&", "apt-get", "install", "-y"] + pkgs)
-            os.execvp(cmd[0], cmd)
+        _install_debian_packages(pkgs)
 
     elif sub in ("kex", "gui", "desktop"):
         kex_script = Path(__file__).resolve().parent.parent / "termux-mobile/asterix-kex.sh"

@@ -47,8 +47,9 @@ WALLPAPERS_DIR = BASE_DIR / "assets" / "wallpapers"
 FONT_PATH = "C\\:/Windows/Fonts/consola.ttf" if sys.platform == "win32" else "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FONT_BOLD = "C\\:/Windows/Fonts/consolab.ttf" if sys.platform == "win32" else "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
-# Check for custom generated artwork or fallbacks
-PATHFINDER_BG = Path("C:/Users/Baha/.gemini/antigravity/brain/7fbffb3c-4b96-4516-9e0f-8b17058ddcb4/pathfinder_showcase_1789597168728.jpg")
+# Check for custom generated artwork via env override or repo fallback
+_env_bg = os.environ.get("ASTERIX_PATHFINDER_BG", "").strip()
+PATHFINDER_BG = Path(_env_bg) if _env_bg else (WALLPAPERS_DIR / "pathfinder_showcase.jpg")
 if not PATHFINDER_BG.exists():
     PATHFINDER_BG = WALLPAPERS_DIR / "ASTERIX_LINIX_01_Green_Hacker_1920x1080.png"
 

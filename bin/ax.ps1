@@ -699,6 +699,15 @@ switch ($Command.ToLower()) {
         Write-Host "         On Windows, use Get-Service or Docker Desktop for container services." -ForegroundColor Gray
     }
 
+    { $_ -in @("ui", "oneui", "asterix-ui", "hud-ui") } {
+        $uiScript = Join-Path $AsterixRoot "desktop-env\asterix-ui\asterix_ui_server.py"
+        if ($RealPython -and (Test-Path $uiScript)) {
+            & $RealPython $uiScript @RemainingArgs
+        } else {
+            Write-Host "  [ERROR] Python runtime or asterix_ui_server.py not found." -ForegroundColor Red
+        }
+    }
+
     { $_ -in @("deb", "debs", "metapackage", "metapackages") } {
         $builderScript = Join-Path $AsterixRoot "scripts-hub\ax-deb-builder.py"
         if ($RealPython -and (Test-Path $builderScript)) {
@@ -967,6 +976,7 @@ switch ($Command.ToLower()) {
             Write-Host "    ax kex [start|stop|status]      NetHunter KeX desktop VNC / X11 engine"
             Write-Host "    ax nh [-r|-c <cmd>]             NetHunter PRoot CLI shell and command execution"
             Write-Host "    ax service [start|stop|status]  Mobile & background service daemon manager"
+            Write-Host "    ax ui [start|tui|mode|sandbox]  ASTERIX One UI cybernetic shell & telemetry HUD"
             Write-Host "    ax folder [new|template|ls]     Mission folder management with metadata & permission repair"
             Write-Host "    ax deb [build-all|meta]         Debian binary metapackage builder (.deb)"
             Write-Host "    ax repo [build|serve]           Local / self-hosted APT repository generator"

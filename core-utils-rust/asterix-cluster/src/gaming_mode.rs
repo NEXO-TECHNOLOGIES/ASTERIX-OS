@@ -1,7 +1,7 @@
-//! ASTERIX OS — World-Record Stable Multi-PC Gaming Cluster Engine
-//! Pools 2 to 50+ connected machines (laptops/desktops) into 1 unified high-performance PC.
-//! Symmetrically distributes game simulation, physics, shader compilation, and asset caching
-//! while locking the primary gaming display to maximum priority with zero micro-stutter.
+//! ASTERIX OS — Multi-Node Compute Workload Planner & Benchmark Mode
+//! Models workload distribution across 2 to 50+ discovered nodes for
+//! background asset compression, shader pre-compilation, and physics simulation
+//! benchmarks while reserving the primary host for display rendering.
 //!
 //! NO EMOJIS — Strict tactical systems architecture.
 

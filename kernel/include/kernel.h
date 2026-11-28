@@ -88,5 +88,11 @@ void pmm_free_frame(void *frame);
 void scheduler_init(void);
 void scheduler_yield(void);
 int  syscall_dispatch(uint32_t num, uint32_t arg1, uint32_t arg2, uint32_t arg3);
+uint32_t kernel_get_task_count(void);
+const pcb_t *kernel_get_task(uint32_t idx);
+void kernel_get_pmm_stats(uint32_t *total_frames, uint32_t *used_frames, uint32_t *memory_limit);
+uint32_t kernel_get_syscall_count(void);
+void kernel_enable_write_protect(void);
+void kernel_read_cpuid(char vendor_out[13], uint32_t *sig_out, uint32_t *feat_edx, uint32_t *feat_ecx);
 
 #endif /* ASTERIX_KERNEL_H */

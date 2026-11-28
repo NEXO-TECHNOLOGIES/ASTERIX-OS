@@ -2201,6 +2201,40 @@ cmd_service() {
     fi
 }
 
+cmd_ui() {
+    local sub="${1:-start}"
+    local ax_root=""
+    for cand in "$ASTERIX_DIR" "/opt/ASTERIX-OS" "$HOME/ASTERIX-OS" "$(dirname "$0")/.."; do
+        if [ -f "${cand}/desktop-env/asterix-ui/asterix_ui_server.py" ]; then
+            ax_root="$cand"
+            break
+        fi
+    done
+
+    if [ -z "$ax_root" ]; then
+        echo -e "${C_RED}[!] ASTERIX One UI server not found (desktop-env/asterix-ui/asterix_ui_server.py).${C_RESET}"
+        return 1
+    fi
+
+    if [ "$sub" = "theme" ] || [ "$sub" = "kex-theme" ] || [ "$sub" = "apply-theme" ]; then
+        bash "${ax_root}/desktop-env/asterix-ui/apply-oneui-kex.sh"
+        return $?
+    fi
+
+    local py_bin=""
+    for py in python3 python; do
+        if command -v "$py" >/dev/null 2>&1; then
+            py_bin="$py"
+            break
+        fi
+    done
+    if [ -z "$py_bin" ]; then
+        echo -e "${C_RED}[!] Python 3 runtime required for ASTERIX One UI.${C_RESET}"
+        return 1
+    fi
+    "$py_bin" "${ax_root}/desktop-env/asterix-ui/asterix_ui_server.py" "$@"
+}
+
 cmd_verify() {
     local verify_script=""
     for cand in \
@@ -7234,6 +7268,10 @@ case "$SUBCOMMAND" in
     service|services|daemon|daemons)
         shift
         cmd_service "$@"
+        ;;
+    ui|oneui|asterix-ui|hud-ui)
+        shift
+        cmd_ui "$@"
         ;;
     verify|release-check|checksum)
         shift

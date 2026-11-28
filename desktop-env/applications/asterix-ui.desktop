@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTERIX One UI
+Comment=One UI-Inspired Cybernetic Command Center & Telemetry Shell
+Exec=sh -c "ax ui start"
+Icon=utilities-system-monitor
+Terminal=true
+Categories=System;Security;Utility;

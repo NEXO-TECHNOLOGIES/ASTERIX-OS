@@ -43,6 +43,7 @@ static void vfs_register(const char *name, uint32_t flags, const char *content) 
     vfs_node_t *node = &node_pool[node_count++];
     copy_string(node->name, name, VFS_NAME_MAX);
     node->flags = flags;
+    node->inline_data[0] = '\0';
     node->content = content;
     node->size = content ? str_length(content) : 0;
     node->next = root_head;
@@ -95,6 +96,37 @@ int vfs_read(vfs_node_t *node, char *out_buf, size_t max_len) {
     }
     out_buf[to_copy] = '\0';
     return (int)to_copy;
+}
+
+int vfs_write_file(const char *path, const char *text) {
+    if (!path || path[0] == '\0' || !text) return -1;
+
+    vfs_node_t *node = vfs_find(path);
+    if (node) {
+        if (node->flags == FS_CHARDEVICE || node->flags == FS_DIRECTORY) {
+            return -2;
+        }
+    } else {
+        if (node_count >= VFS_MAX_NODES) return -3;
+        node = &node_pool[node_count++];
+        copy_string(node->name, path, VFS_NAME_MAX);
+        node->flags = FS_FILE;
+        node->next = root_head;
+        root_head = node;
+    }
+
+    size_t i = 0;
+    while (text[i] != '\0' && i + 2 < VFS_INLINE_MAX) {
+        node->inline_data[i] = text[i];
+        i++;
+    }
+    if (i == 0 || node->inline_data[i - 1] != '\n') {
+        node->inline_data[i++] = '\n';
+    }
+    node->inline_data[i] = '\0';
+    node->content = node->inline_data;
+    node->size = i;
+    return (int)i;
 }
 
 vfs_node_t *vfs_get_root_files(void) {

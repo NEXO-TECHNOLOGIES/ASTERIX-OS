@@ -19,10 +19,14 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
-      - name: Lint Shell Scripts
+      - name: Bash Syntax & ShellCheck Audit
         run: |
-          echo "Running ShellCheck on shell scripts..."
-          shellcheck -S warning -e SC1091,SC2034 bin/ax termux-mobile/*.sh debian-packages/*.sh install.sh || true
+          echo "Checking strict Bash syntax across shell entrypoints..."
+          for script in bin/ax install.sh termux-mobile/*.sh scripts-hub/ax-termux-bundle.sh desktop-env/install-desktop.sh; do
+            [ -f "$script" ] && bash -n "$script"
+          done
+          echo "Running strict ShellCheck (error-severity gate)..."
+          shellcheck -S error -e SC1091,SC2034 bin/ax termux-mobile/*.sh install.sh
 
   python-tests:
     name: Python Test Suite & Release Verifier
@@ -35,6 +39,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Install Pytest
+        run: python3 -m pip install --upgrade pip pytest
+
+      - name: Run Core OS, Mobile & AI Pytest Suites
+        run: python3 -m pytest os-computing/tests/ asterix-ai/tests/ -v
 
       - name: Run Debian Rootless & Folder Engine Tests
         run: python3 python-lab/test_debian_rootless.py
@@ -77,7 +87,7 @@ jobs:
 
       - name: Build C Tools
         working-directory: core-utils-c
-        run: make all || true
+        run: make all
 
   clean-debian-container:
     name: Automated Install Test (Clean Debian Bookworm Container)

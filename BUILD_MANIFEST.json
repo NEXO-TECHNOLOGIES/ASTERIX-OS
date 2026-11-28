@@ -3,7 +3,7 @@
   "codename": "Phantom",
   "version": "2.0.0",
   "release_stage": "production",
-  "rebuild_timestamp": "2026-11-17T18:13:19Z",
+  "rebuild_timestamp": "2026-11-28T12:33:33Z",
   "host_platform": {
     "os": "Windows 10 Pro",
     "architecture": "AMD64",
@@ -46,9 +46,9 @@
   "cryptographic_signatures": {
     "kernel/src/boot.asm": "a1fcd8414c18a2c3dd88c8bb0797af86277ffc256bd14be9b0d82924991d871b",
     "kernel/src/isr.asm": "3d7ee75358f582fa1a8d25454835af5897a496c26b5bfecc2b5aca269e27dc81",
-    "kernel/src/kernel.c": "23195ccf66a8f98f57e477845dffe322e28fa0eca740ef6f602906e5b0776c96",
+    "kernel/src/kernel.c": "472566ec26f77afe42b6c212b9e595e54575078f0466e98ea6f3fb8dd1829c3c",
     "kernel/linker.ld": "cfc42dfb385acadc9a05cc405b6c4c1ccfb343ec330d4104df77174168049a6c",
-    "kernel/include/kernel.h": "8f91ef02c45b4e5f621c8b167a4819f3afd6b6ed45cfca68cbde5a961486bee9",
+    "kernel/include/kernel.h": "a656bbf7a630cdd31f58d37760ff1aa131afa68cc67c440369c5b5a7eb93283e",
     "boot-asm/asterix-stage2-loader.asm": "9354ce7de41086a97e8441dfae2c76603bf719ecf27d8c2cc9edf5ba9f75a75e",
     "boot-asm/asterix-simd-crypto.asm": "f37be5086ba59171ce12bd4f6c17bb81b610ae64cb93e7568cf178a11528e39d",
     "core-utils-c/src/asterix-crypto-core.c": "a85c1395b1ef14d2036efebe05a8f2e4f575df56073101fc6d623a7b39075903",
@@ -61,8 +61,8 @@
     "scripts-hub/ax-mobile-toolbox.py": "dc8f0444e5d34e4ec918933721aa29b728c01780af564c686eaf4520c92b0121",
     "termux-mobile/web-structure.sh": "81587e48d875f89e0af7e06c1639929ce95ad2f7eb7287f61f5b163432903192",
     "termux-mobile/termux-toolbox.sh": "dc6d093215f802c4bc9e4905c860c7b54ce1caddb3b13b5b5883997e21edfb0e",
-    "bin/ax": "28f8f3dd2aac32c3caa0760ac09daf28099abf5b4e8c48d122e1e68e01df7408",
-    "bin/ax.ps1": "89b89516a6f8bad973e18f7e521cd281fe876749f6c54ff4629e7563fb8a5336",
+    "bin/ax": "0b4a7465783eb90d60ff74b72fa8faa71481b458e52ef3c39b30d45fe9c19b74",
+    "bin/ax.ps1": "b1d6dbbc50227abe8d4e9c80d1ed2aba0233f4574b7c52745acb99dc5a84fce2",
     "bin/ax.cmd": "489fce590d9a98126356ab5e61c36f717aaa0e5193339958d89e0d5f70911271",
     "os-computing/os_bridge.py": "19b72a20da1a515b0e38c4efbdcf6a37d70f88de2c0f982fefbc9aed3c25e9da"
   }

@@ -39,6 +39,7 @@ static pcb_t task_table[MAX_TASKS];
 static uint32_t current_task_id = 0;
 static uint32_t total_tasks = 0;
 static volatile uint32_t timer_ticks = 0;
+static volatile uint32_t syscall_count = 0;
 
 /* =============================================================================
  * FREESTANDING VGA DRIVER
@@ -548,6 +549,7 @@ void pmm_free_frame(void *frame) {
 
 int syscall_dispatch(uint32_t num, uint32_t arg1, uint32_t arg2, uint32_t arg3) {
     (void)arg3;
+    syscall_count++;
     switch ((syscall_t)num) {
         case SYS_WRITE: {
             const char *msg = (const char*)arg1;
@@ -614,19 +616,92 @@ int syscall_dispatch(uint32_t num, uint32_t arg1, uint32_t arg2, uint32_t arg3) 
     }
 }
 
+static void kstrncpy_safe(char *dst, const char *src, size_t max_len) {
+    size_t i = 0;
+    if (max_len == 0) return;
+    while (src[i] != '\0' && i + 1 < max_len) {
+        dst[i] = src[i];
+        i++;
+    }
+    while (i < max_len) {
+        dst[i++] = '\0';
+    }
+}
+
+static void register_kernel_task(uint32_t slot, uint32_t pid, const char *name, task_state_t state, uint32_t priority) {
+    if (slot >= MAX_TASKS) return;
+    task_table[slot].pid = pid;
+    task_table[slot].state = state;
+    task_table[slot].priority = priority;
+    task_table[slot].ticks = 0;
+    kstrncpy_safe(task_table[slot].name, name, sizeof(task_table[slot].name));
+}
+
 void scheduler_yield(void) {
     if (total_tasks <= 1) return;
+    task_table[current_task_id].ticks++;
     current_task_id = (current_task_id + 1) % total_tasks;
 }
 
 void scheduler_init(void) {
-    total_tasks = 1;
+    for (uint32_t i = 0; i < MAX_TASKS; i++) {
+        task_table[i].state = TASK_STATE_UNUSED;
+        task_table[i].pid = 0;
+        task_table[i].ticks = 0;
+        task_table[i].priority = 10;
+        task_table[i].name[0] = '\0';
+    }
     current_task_id = 0;
-    task_table[0].pid = 0;
-    task_table[0].state = TASK_STATE_RUNNING;
-    task_table[0].priority = 1;
-    for (int i = 0; i < 32; i++) {
-        task_table[0].name[i] = "kernel_init"[i];
+    register_kernel_task(0, 0, "kernel_init", TASK_STATE_RUNNING, 1);
+    register_kernel_task(1, 1, "shell_daemon", TASK_STATE_READY, 2);
+    register_kernel_task(2, 2, "syscall_audit", TASK_STATE_READY, 3);
+    total_tasks = 3;
+}
+
+uint32_t kernel_get_task_count(void) {
+    return total_tasks;
+}
+
+const pcb_t *kernel_get_task(uint32_t idx) {
+    if (idx >= total_tasks || idx >= MAX_TASKS) return NULL;
+    return &task_table[idx];
+}
+
+void kernel_get_pmm_stats(uint32_t *total_frames, uint32_t *used_frames, uint32_t *memory_limit) {
+    if (total_frames) *total_frames = pmm.total_frames;
+    if (used_frames)  *used_frames = pmm.used_frames;
+    if (memory_limit) *memory_limit = pmm.memory_limit;
+}
+
+uint32_t kernel_get_syscall_count(void) {
+    return syscall_count;
+}
+
+void kernel_enable_write_protect(void) {
+    uint32_t cr0;
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+    cr0 |= (1U << 16); /* CR0.WP: enforce read-only page protection in Ring-0 */
+    __asm__ volatile("mov %0, %%cr0" : : "r"(cr0));
+}
+
+void kernel_read_cpuid(char vendor_out[13], uint32_t *sig_out, uint32_t *feat_edx, uint32_t *feat_ecx) {
+    uint32_t eax = 0, ebx = 0, ecx = 0, edx = 0;
+    __asm__ volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(0));
+
+    ((uint32_t *)vendor_out)[0] = ebx;
+    ((uint32_t *)vendor_out)[1] = edx;
+    ((uint32_t *)vendor_out)[2] = ecx;
+    vendor_out[12] = '\0';
+
+    if (eax >= 1) {
+        __asm__ volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(1));
+        if (sig_out)  *sig_out = eax;
+        if (feat_edx) *feat_edx = edx;
+        if (feat_ecx) *feat_ecx = ecx;
+    } else {
+        if (sig_out)  *sig_out = 0;
+        if (feat_edx) *feat_edx = 0;
+        if (feat_ecx) *feat_ecx = 0;
     }
 }
 
@@ -635,6 +710,9 @@ void panic(const char *msg) {
     vga_puts("\n\n [!] ASTERIX KERNEL PANIC: ");
     vga_puts(msg);
     vga_puts(" - HALTED.\n");
+    serial_puts("\n[!] ASTERIX KERNEL PANIC: ");
+    serial_puts(msg);
+    serial_puts(" - SYSTEM HALTED.\n");
     __asm__ volatile ("cli; hlt");
     for (;;) {}
 }
@@ -730,9 +808,10 @@ void kmain(uint32_t magic, uint32_t mb_addr) {
     serial_putdec((pmm.total_frames * PAGE_SIZE) / (1024 * 1024));
     serial_puts(" MB\n");
 
-    /* 7. Activate Hardware MMU Two-Tier Virtual Memory Paging */
-    vga_puts("[*] Initializing CPU Hardware MMU Paging (CR0.PG | 8 MB Map)... ");
+    /* 7. Activate Hardware MMU Two-Tier Virtual Memory Paging & Ring-0 WP */
+    vga_puts("[*] Initializing CPU Hardware MMU Paging (CR0.PG + CR0.WP | 8 MB Map)... ");
     paging_init();
+    kernel_enable_write_protect();
     vga_puts("[ACTIVE]\n");
 
     /* 8. Initialize Dynamic Kernel Heap Allocator (2 MB Arena) */
