@@ -373,11 +373,11 @@ fi
 EOF
 chmod +x config/hooks/normal/0950-install-plymouth.hook.chroot
 
-# ASTERIX One UI 10.5 x Liquid Glass 26 & 1GB Low-RAM ZRAM/ROM Hook
+# ASTERIX UI v0.1 (Liquid Glass) & 1GB Low-RAM ZRAM/ROM Hook
 cat << 'EOF' > config/hooks/normal/0960-install-asterix-oneui.hook.chroot
 #!/bin/sh
 set -e
-echo ">>> [ASTERIX HOOK] Applying ASTERIX One UI 10.5 x Liquid Glass 26 Live Desktop..."
+echo ">>> [ASTERIX HOOK] Applying ASTERIX UI v0.1 (Liquid Glass) Live Desktop..."
 if [ -f /etc/asterix/desktop-env/asterix-ui/apply-oneui-kex.sh ]; then
     HOME=/etc/skel bash /etc/asterix/desktop-env/asterix-ui/apply-oneui-kex.sh || true
 fi

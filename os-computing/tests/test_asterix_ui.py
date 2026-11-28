@@ -179,8 +179,8 @@ def test_asterix_game_engine_and_bin_hardening():
 
 def test_asterix_ui_liquid_glass_and_glassterm():
     text = UI_SERVER.read_text(encoding="utf-8", errors="ignore")
-    assert "ONE UI 10.5" in text.upper()
-    assert "LIQUID GLASS 26" in text.upper()
+    assert "ASTERIX UI V0.1" in text.upper()
+    assert "LIQUID GLASS" in text.upper()
     assert "GLASS-TERM" in text
     assert "backdrop-filter: blur" in text
 

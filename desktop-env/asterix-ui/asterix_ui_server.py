@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ASTERIX UI — One UI 10.5 x Liquid Glass 26 Cybernetic OS & Live-Boot Shell
+ASTERIX UI v0.1 — Liquid Glass & One UI-Inspired Cybernetic OS Shell
 Zero External Dependencies (100% Python 3 Standard Library)
 
 Design & Systems Architecture:
@@ -438,7 +438,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-<title>ASTERIX One UI 10.5 x Liquid Glass 26</title>
+<title>ASTERIX UI v0.1 // Liquid Glass</title>
 <style>
   :root {
     --bg: #03060d;
@@ -466,7 +466,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
     overflow-x: hidden;
     position: relative;
   }
-  /* Liquid Glass 26 Ambient Mesh Orbs */
+  /* Liquid Glass Ambient Mesh Orbs */
   .aura {
     position: fixed;
     inset: 0;
@@ -478,7 +478,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
       radial-gradient(650px circle at 50% 92%, rgba(59, 130, 246, 0.16), transparent 65%);
   }
 
-  /* ONE UI 10.5 VIEWING AREA (TOP ~28%) */
+  /* ASTERIX UI v0.1 VIEWING AREA (TOP ~28%) */
   .viewing-area {
     position: relative;
     z-index: 1;
@@ -771,7 +771,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
 
 <section class="viewing-area">
   <div class="top-pill-row">
-    <span class="glass-pill">ASTERIX ONE UI 10.5 // LIQUID GLASS 26</span>
+    <span class="glass-pill">ASTERIX UI v0.1 // LIQUID GLASS</span>
     <span class="glass-pill" id="modeBadge">MODE: STANDARD</span>
   </div>
   <h1 class="hero-title" id="heroClock">ASTERIX OS</h1>
@@ -792,7 +792,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
         <span class="term-title">GLASS-TERM // FROSTED INTERACTIVE CONSOLE</span>
         <span style="font-size:11px;color:var(--muted);">Type 'help' or click quick tiles</span>
       </div>
-      <div class="term-body" id="termBody">ASTERIX One UI 10.5 x Liquid Glass 26 Console Online.
+      <div class="term-body" id="termBody">ASTERIX UI v0.1 // Liquid Glass Console Online.
 Type 'help' for MemBox (1GB ZRAM), 3D Physics Game Engine, Probes, and Modes.</div>
       <div class="term-prompt-row">
         <span class="prompt-tag">asterix@glass:~$</span>
@@ -1028,7 +1028,7 @@ def render_tui_snapshot() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="ASTERIX One UI 10.5 x Liquid Glass 26 Shell")
+    parser = argparse.ArgumentParser(description="ASTERIX UI v0.1 // Liquid Glass Shell")
     parser.add_argument("command", nargs="?", default="start", choices=["start", "tui", "status", "mode", "sandbox"], help="Action to perform")
     parser.add_argument("value", nargs="?", default="", help="Optional argument (mode name or sandbox subcommand)")
     parser.add_argument("--port", type=int, default=7777, help="HTTP bind port (default: 7777)")
@@ -1057,7 +1057,7 @@ def main() -> None:
 
     socketserver.TCPServer.allow_reuse_address = True
     url = f"http://{args.host}:{args.port}"
-    print(f"[OK] ASTERIX One UI 10.5 x Liquid Glass 26 active at {url} (Ctrl+C to stop)")
+    print(f"[OK] ASTERIX UI v0.1 // Liquid Glass active at {url} (Ctrl+C to stop)")
     if not args.no_browser:
         try:
             webbrowser.open(url)

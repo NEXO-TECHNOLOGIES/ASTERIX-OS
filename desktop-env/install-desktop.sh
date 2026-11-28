@@ -34,4 +34,4 @@ if [ -f "${SCRIPT_DIR}/asterix-ui/apply-oneui-kex.sh" ]; then
     bash "${SCRIPT_DIR}/asterix-ui/apply-oneui-kex.sh" || true
 fi
 
-echo "[[OK]] ASTERIX OS Desktop Environment (One UI 10.5 x Liquid Glass) installed successfully."
+echo "[[OK]] ASTERIX OS Desktop Environment (ASTERIX UI v0.1 // Liquid Glass) installed successfully."

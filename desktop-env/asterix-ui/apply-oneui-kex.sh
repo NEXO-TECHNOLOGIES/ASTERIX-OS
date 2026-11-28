@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# ASTERIX One UI 10.5 x Liquid Glass 26 — Live-Boot & Desktop Theme Engine
+# ASTERIX UI v0.1 (Liquid Glass) — Live-Boot & Desktop Theme Engine
 # Configures:
 #   1. GTK3 Rounded Liquid Glass OLED theme (~/.config/gtk-3.0/gtk.css)
 #   2. Picom Dual-Kawase Background Blur + Rounded Corners (picom.conf)
@@ -18,9 +18,9 @@ ALACRITTY_DIR="${HOME}/.config/alacritty"
 
 mkdir -p "$GTK3_DIR" "$PICOM_DIR" "$XFCE_TERM_DIR" "$KITTY_DIR" "$ALACRITTY_DIR"
 
-echo "[*] Installing ASTERIX One UI 10.5 x Liquid Glass GTK3 stylesheet..."
+echo "[*] Installing ASTERIX UI v0.1 (Liquid Glass) GTK3 stylesheet..."
 cat << 'CSS' > "${GTK3_DIR}/gtk.css"
-/* ASTERIX One UI 10.5 x Apple Liquid Glass 26 */
+/* ASTERIX UI v0.1 // Liquid Glass & One UI Inspired */
 @define-color theme_bg_color #050811;
 @define-color theme_fg_color #f5f8ff;
 @define-color theme_base_color #0e1424;
@@ -71,7 +71,7 @@ CSS
 
 echo "[*] Configuring Picom Dual-Kawase Liquid Glass compositor..."
 cat << 'PICOM' > "${PICOM_DIR}/picom.conf"
-# ASTERIX Liquid Glass 26 Compositor Config
+# ASTERIX UI v0.1 Liquid Glass Compositor Config
 backend = "glx";
 vsync = true;
 corner-radius = 18;
@@ -119,7 +119,7 @@ TitleMode=TERMINAL_TITLE_HIDE
 XFCE_TERM
 
 cat << 'KITTY' > "${KITTY_DIR}/kitty.conf"
-# ASTERIX Liquid Glass 26 Terminal
+# ASTERIX UI v0.1 Liquid Glass Terminal
 background #060a14
 foreground #eaf6ff
 cursor #00e5ff
@@ -179,5 +179,5 @@ if [ -f "${REPO_ROOT}/desktop-env/applications/asterix-ui.desktop" ]; then
     chmod +x "${APP_DIR}/asterix-ui.desktop" 2>/dev/null || true
 fi
 
-echo "[OK] ASTERIX One UI 10.5 x Liquid Glass 26 theme & glassy terminals applied."
+echo "[OK] ASTERIX UI v0.1 (Liquid Glass) theme & glassy terminals applied."
 echo "     Launch dashboard anytime with: ax ui start"
