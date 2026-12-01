@@ -31,7 +31,8 @@ BINS = bin/asterix-sysinfo \
        bin/asterix-code-repair \
        bin/asterix-crypto-core \
        bin/asterix-packet-engine \
-       bin/asterix-hardware-bridge
+       bin/asterix-hardware-bridge \
+       bin/libasterix-hardware-bridge.so
 
 all: directories $(BINS)
 
@@ -73,6 +74,9 @@ bin/asterix-packet-engine: src/asterix-packet-engine.c
 
 bin/asterix-hardware-bridge: src/asterix-hardware-bridge.c
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
+bin/libasterix-hardware-bridge.so: src/asterix-hardware-bridge.c
+	$(CC) $(CFLAGS) -fPIC -shared -DASTERIX_BRIDGE_SHARED $< -o $@ $(LDFLAGS)
 
 install: all
 	@mkdir -p $(DESTDIR)

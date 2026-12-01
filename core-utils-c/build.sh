@@ -36,6 +36,7 @@ $COMPILER -O2 -Wall -Wextra -D_GNU_SOURCE src/asterix-code-repair.c -o bin/aster
 $COMPILER -O2 -Wall -Wextra -D_GNU_SOURCE src/asterix-crypto-core.c -o bin/asterix-crypto-core
 $COMPILER -O2 -Wall -Wextra -D_GNU_SOURCE src/asterix-packet-engine.c -o bin/asterix-packet-engine
 $COMPILER -O2 -Wall -Wextra -D_GNU_SOURCE src/asterix-hardware-bridge.c -o bin/asterix-hardware-bridge
+$COMPILER -O2 -Wall -Wextra -fPIC -shared -DASTERIX_BRIDGE_SHARED -D_GNU_SOURCE src/asterix-hardware-bridge.c -o bin/libasterix-hardware-bridge.so
 
 echo -e "\033[32m[OK] Successfully compiled all C binaries in ${SCRIPT_DIR}/bin/\033[0m"
 ls -lh bin/

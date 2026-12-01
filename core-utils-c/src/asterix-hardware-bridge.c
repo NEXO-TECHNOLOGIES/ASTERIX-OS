@@ -17,7 +17,9 @@
 #define EXPORT_API __declspec(dllexport)
 #else
 #include <unistd.h>
+#if defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>
+#endif
 #include <sys/sysinfo.h>
 #define EXPORT_API __attribute__((visibility("default")))
 #endif
@@ -39,10 +41,12 @@ typedef struct {
 static inline uint64_t native_rdtsc(void) {
 #ifdef _WIN32
     return __rdtsc();
-#else
+#elif defined(__x86_64__) || defined(__i386__)
     uint32_t lo, hi;
     __asm__ __volatile__ ("rdtsc" : "=a"(lo), "=d"(hi));
     return ((uint64_t)hi << 32) | lo;
+#else
+    return 0;
 #endif
 }
 
@@ -56,12 +60,15 @@ static void query_cpu_details(char *vendor, char *brand) {
     memcpy(vendor + 4, &cpu_info[3], 4);   // EDX
     memcpy(vendor + 8, &cpu_info[2], 4);   // ECX
     vendor[12] = '\0';
-#else
+#elif defined(__x86_64__) || defined(__i386__)
     __cpuid(0, cpu_info[0], cpu_info[1], cpu_info[2], cpu_info[3]);
     memcpy(vendor, &cpu_info[1], 4);
     memcpy(vendor + 4, &cpu_info[3], 4);
     memcpy(vendor + 8, &cpu_info[2], 4);
     vendor[12] = '\0';
+#else
+    (void)cpu_info;
+    snprintf(vendor, 16, "ARM64");
 #endif
 
     // 2. Query Extended CPU Brand String
@@ -76,7 +83,7 @@ static void query_cpu_details(char *vendor, char *brand) {
     } else {
         strncpy(brand, vendor, 48);
     }
-#else
+#elif defined(__x86_64__) || defined(__i386__)
     unsigned int max_ext = 0;
     __cpuid(0x80000000, max_ext, cpu_info[1], cpu_info[2], cpu_info[3]);
     if (max_ext >= 0x80000004) {
@@ -87,6 +94,8 @@ static void query_cpu_details(char *vendor, char *brand) {
     } else {
         strncpy(brand, vendor, 48);
     }
+#else
+    snprintf(brand, 64, "AArch64 Processor");
 #endif
 
     // Clean leading whitespace from brand if any
@@ -135,3 +144,16 @@ EXPORT_API int get_hardware_telemetry(HardwareTelemetry *out) {
     out->status_code = 200;
     return 0;
 }
+
+#ifndef ASTERIX_BRIDGE_SHARED
+int main(void) {
+    HardwareTelemetry ht;
+    if (get_hardware_telemetry(&ht) != 0) {
+        return 1;
+    }
+    printf("{\"cpu_vendor\":\"%s\",\"cpu_brand\":\"%s\",\"cores\":%u,\"logical\":%u,\"ram_total_mb\":%llu,\"ram_free_mb\":%llu,\"ram_load_pct\":%u}\n",
+           ht.cpu_vendor, ht.cpu_brand, ht.cpu_cores, ht.cpu_logical,
+           (unsigned long long)ht.ram_total_mb, (unsigned long long)ht.ram_free_mb, ht.ram_load_pct);
+    return 0;
+}
+#endif
