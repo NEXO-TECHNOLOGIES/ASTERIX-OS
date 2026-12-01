@@ -26,6 +26,49 @@ ASTERIX_ROOT="$(dirname "$SCRIPT_DIR")"
 PERSIST="${HOME}/asterix_persistent"
 [ -d "$HOME/.asterix_storage" ] && PERSIST="${HOME}/.asterix_storage"
 
+DEV_CFG="${HOME}/.asterix_dev_settings.json"
+PR_LINK2SYMLINK=1
+PR_STRICT_SDCARD=1
+PR_VERBOSE=0
+
+# Sync rootless PRoot safety toggles persisted by ax-debian-manager / ASTERIX UI
+if [ -f "$HOME/.asterix_env_dev" ]; then
+    # shellcheck source=/dev/null
+    . "$HOME/.asterix_env_dev" || true
+    PR_LINK2SYMLINK="${ASTERIX_PROOT_LINK2SYMLINK:-1}"
+    PR_STRICT_SDCARD="${ASTERIX_STRICT_SDCARD:-1}"
+    if [ "${PROOT_VERBOSE:-0}" = "9" ]; then
+        PR_VERBOSE=1
+    fi
+elif [ -f "$DEV_CFG" ] && command -v python3 >/dev/null 2>&1; then
+    IFS=' ' read -r PR_LINK2SYMLINK PR_STRICT_SDCARD PR_VERBOSE <<EOF || true
+$(python3 -c '
+import json, pathlib
+try:
+    d = json.loads(pathlib.Path.home().joinpath(".asterix_dev_settings.json").read_text())
+    print(1 if d.get("link2symlink", True) else 0, 1 if d.get("strict_sdcard_isolation", True) else 0, 1 if d.get("proot_verbose", False) else 0)
+except Exception:
+    print("1 1 0")
+' 2>/dev/null)
+EOF
+fi
+
+if [ "$(id -u 2>/dev/null || echo 1000)" -eq 0 ] && [ -z "${PROOT_TMP_DIR:-}" ] && [ -z "${ASTERIX_ALLOW_HOST_ROOT:-}" ]; then
+    echo -e "${C_YELLOW}[ROOTLESS GUARD] Native host UID 0 detected. ASTERIX Debian runs rootless via PRoot only.${C_RESET}" >&2
+fi
+
+run_proot_debian() {
+    local -a args=()
+    [ "$PR_LINK2SYMLINK" = "1" ] && args+=(--link2symlink)
+    [ "$PR_VERBOSE" = "1" ] && args+=(--verbose)
+    args+=(--bind "${ASTERIX_ROOT}:/opt/ASTERIX-OS")
+    args+=(--bind "${PERSIST}:/asterix_persistent")
+    if [ "$PR_STRICT_SDCARD" = "0" ] && [ -d "/sdcard" ] && [ -w "/sdcard" ]; then
+        args+=(--bind "/sdcard:/sdcard")
+    fi
+    exec proot-distro login "$@" "${args[@]}"
+}
+
 usage() {
     cat << 'EOF'
   +----------------------------------------------------------------------+
@@ -55,11 +98,7 @@ EOF
 
 # If no args, enter interactive shell
 if [ $# -eq 0 ]; then
-    exec proot-distro login --link2symlink \
-        --bind "${ASTERIX_ROOT}:/opt/ASTERIX-OS" \
-        --bind "${PERSIST}:/asterix_persistent" \
-        $([ -d "/sdcard" ] && [ -w "/sdcard" ] && echo "--bind /sdcard:/sdcard") \
-        debian
+    run_proot_debian debian
 fi
 
 FIRST="$1"
@@ -67,11 +106,7 @@ shift || true
 
 case "$FIRST" in
     -r|--root|root)
-        exec proot-distro login --user root --link2symlink \
-            --bind "${ASTERIX_ROOT}:/opt/ASTERIX-OS" \
-            --bind "${PERSIST}:/asterix_persistent" \
-            $([ -d "/sdcard" ] && [ -w "/sdcard" ] && echo "--bind /sdcard:/sdcard") \
-            debian
+        run_proot_debian --user root debian
         ;;
     -c)
         CMD_STR="$*"
@@ -79,11 +114,7 @@ case "$FIRST" in
             echo -e "${C_RED}Error: -c requires a command string${C_RESET}"
             exit 1
         fi
-        exec proot-distro login --link2symlink \
-            --bind "${ASTERIX_ROOT}:/opt/ASTERIX-OS" \
-            --bind "${PERSIST}:/asterix_persistent" \
-            $([ -d "/sdcard" ] && [ -w "/sdcard" ] && echo "--bind /sdcard:/sdcard") \
-            debian -- bash -c "$CMD_STR"
+        run_proot_debian debian -- bash -c "$CMD_STR"
         ;;
     kex)
         KEX_SCRIPT="${SCRIPT_DIR}/asterix-kex.sh"
@@ -104,10 +135,10 @@ case "$FIRST" in
         fi
         ;;
     install|apt-get|apt)
-        exec proot-distro login debian -- apt-get install -y "$@"
+        run_proot_debian debian -- apt-get install -y "$@"
         ;;
     update)
-        exec proot-distro login debian -- bash -c "apt-get update && apt-get upgrade -y"
+        run_proot_debian debian -- bash -c "apt-get update && apt-get upgrade -y"
         ;;
     doctor|check)
         DEB_SCRIPT="${SCRIPT_DIR}/debian-rootless.sh"
@@ -122,10 +153,6 @@ case "$FIRST" in
         ;;
     *)
         # Passthrough command
-        exec proot-distro login --link2symlink \
-            --bind "${ASTERIX_ROOT}:/opt/ASTERIX-OS" \
-            --bind "${PERSIST}:/asterix_persistent" \
-            $([ -d "/sdcard" ] && [ -w "/sdcard" ] && echo "--bind /sdcard:/sdcard") \
-            debian -- "$FIRST" "$@"
+        run_proot_debian debian -- "$FIRST" "$@"
         ;;
 esac

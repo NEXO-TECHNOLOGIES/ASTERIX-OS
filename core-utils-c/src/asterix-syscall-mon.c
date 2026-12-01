@@ -19,6 +19,7 @@
 #define C_GREEN   "\033[38;5;46m"
 #define C_YELLOW  "\033[38;5;220m"
 #define C_RED     "\033[38;5;196m"
+#define C_MAGENTA "\033[38;5;201m"
 #define C_WHITE   "\033[38;5;231m"
 #define C_GRAY    "\033[38;5;240m"
 #define C_BOLD    "\033[1m"

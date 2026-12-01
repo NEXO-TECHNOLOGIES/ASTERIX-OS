@@ -33,6 +33,41 @@ if hasattr(sys.stdout, "reconfigure"):
         pass
 
 BOX_REGISTRY = Path.home() / ".asterix_memboxes.json"
+ALLOC_STATE_FILE = Path.home() / ".asterix_memory_allocations.json"
+
+
+def load_memory_allocations() -> Dict[str, Any]:
+    """Load the persisted RAM/ZRAM allocation profile from ~/.asterix_memory_allocations.json."""
+    if ALLOC_STATE_FILE.exists():
+        try:
+            data = json.loads(ALLOC_STATE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def save_memory_allocations(plan: Dict[str, Any], source: str = "membox") -> Dict[str, Any]:
+    """Persist computed or custom RAM/ZRAM allocation budgets across reboots and UI restarts."""
+    total_cores = os.cpu_count() or 2
+    payload = {
+        "profile": plan.get("profile", "auto"),
+        "detected_ram_mb": plan.get("detected_ram_mb", 0),
+        "zram_size_mb": plan.get("zram_size_mb", 1280),
+        "compression_algo": plan.get("compression_algo", "zstd"),
+        "runtime_box_limits_mb": dict(plan.get("runtime_box_limits_mb", {})),
+        "sysctls": dict(plan.get("sysctls", {})),
+        "safe_worker_threads": max(1, total_cores - 1),
+        "rootless_safe": os.geteuid() != 0 if hasattr(os, "geteuid") else True,
+        "source": source,
+        "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    try:
+        ALLOC_STATE_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return payload
 
 
 def read_memory_info() -> Dict[str, Any]:
@@ -117,6 +152,9 @@ def read_memory_info() -> Dict[str, Any]:
 
 def cmd_status(as_json: bool = False) -> None:
     info = read_memory_info()
+    saved = load_memory_allocations()
+    if saved:
+        info["saved_allocation"] = saved
     if as_json:
         print(json.dumps(info, indent=2))
         return
@@ -125,6 +163,11 @@ def cmd_status(as_json: bool = False) -> None:
     print(f"  * Physical RAM:        {info['avail_mb']} MB avail / {info['total_mb']} MB total")
     print(f"  * Memory Tier:         {info['tier']}")
     print(f"  * Swap / ZRAM:         {info['swap_free_mb']}/{info['swap_total_mb']} MB (ZRAM Active: {'YES' if info['zram_active'] else 'NO'})")
+    if saved:
+        boxes = saved.get("runtime_box_limits_mb", {})
+        print(f"  * Saved Allocation:    {saved.get('profile', 'auto')} | ZRAM {saved.get('zram_size_mb', '--')}MB ({saved.get('compression_algo', 'zstd')}) | Updated {saved.get('updated_at', '--')}")
+        if boxes:
+            print("  * Saved Boxes:         " + ", ".join(f"{k}={v}MB" for k, v in boxes.items()))
     if info["rom_mounts"]:
         print(f"  * Read-Only ROM/Live:  {', '.join(info['rom_mounts'])}")
     else:
@@ -141,21 +184,21 @@ def build_tune_plan(profile: str) -> Dict[str, Any]:
         algo = "zstd"
         swappiness = 135
         vfs_cache = 75
-        box_defaults = {"browser_mb": 320, "ai_mb": 220, "terminal_mb": 96, "gui_mb": 256}
+        box_defaults = {"browser_mb": 320, "ai_mb": 220, "video_mb": 160, "terminal_mb": 96, "gui_mb": 256}
     elif profile in ("2gb", "3gb") or (profile == "auto" and ram_mb <= 3584):
         chosen = "2-3gb"
         zram_mb = max(2048, ram_mb)
         algo = "zstd"
         swappiness = 120
         vfs_cache = 85
-        box_defaults = {"browser_mb": 640, "ai_mb": 512, "terminal_mb": 128, "gui_mb": 384}
+        box_defaults = {"browser_mb": 640, "ai_mb": 512, "video_mb": 280, "terminal_mb": 128, "gui_mb": 384}
     else:
         chosen = "standard"
         zram_mb = max(2048, ram_mb // 2)
         algo = "lz4"
         swappiness = 80
         vfs_cache = 100
-        box_defaults = {"browser_mb": 2048, "ai_mb": 2048, "terminal_mb": 256, "gui_mb": 768}
+        box_defaults = {"browser_mb": 2048, "ai_mb": 2048, "video_mb": 512, "terminal_mb": 256, "gui_mb": 768}
 
     sysctls = {
         "vm.swappiness": swappiness,
@@ -184,10 +227,12 @@ def build_tune_plan(profile: str) -> Dict[str, Any]:
 
 def cmd_tune(profile: str, apply_changes: bool) -> None:
     plan = build_tune_plan(profile)
+    saved = save_memory_allocations(plan, source=f"tune:{profile}")
     print(f"\n  [ASTERIX MEMBOX // LOW-RAM + LIVE-ROM TUNING PLAN ({plan['profile'].upper()})]")
     print(f"  * Physical RAM:      {plan['detected_ram_mb']} MB")
     print(f"  * Compressed ZRAM:   {plan['zram_size_mb']} MB ({plan['compression_algo']})")
     print("  * Runtime Boxes:     " + ", ".join(f"{k}={v}MB" for k, v in plan["runtime_box_limits_mb"].items()))
+    print(f"  * Persisted Config:  {ALLOC_STATE_FILE} (CPU safe threads: {saved['safe_worker_threads']})")
     print("  * Linux Kernel Sysctls:")
     for k, v in plan["sysctls"].items():
         print(f"      {k} = {v}")
@@ -289,6 +334,13 @@ def main() -> None:
     p_tune.add_argument("--profile", default="auto", choices=["auto", "1gb", "2gb", "3gb", "standard"])
     p_tune.add_argument("--apply", action="store_true", help="Apply sysctls directly (requires Linux root)")
 
+    p_alloc = sub.add_parser("allocate", help="Persist custom box and ZRAM memory allocations")
+    p_alloc.add_argument("--profile", default="auto", choices=["auto", "1gb", "2gb", "3gb", "standard"])
+    p_alloc.add_argument("--browser-mb", type=int, default=0)
+    p_alloc.add_argument("--ai-mb", type=int, default=0)
+    p_alloc.add_argument("--video-mb", type=int, default=0)
+    p_alloc.add_argument("--json", action="store_true")
+
     p_bench = sub.add_parser("bench", help="Benchmark runtime memory page compression")
     p_bench.add_argument("--size-mb", type=int, default=8, help="Test payload size in MB")
 
@@ -300,6 +352,21 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "tune":
         cmd_tune(args.profile, args.apply)
+    elif args.cmd == "allocate":
+        plan = build_tune_plan(args.profile)
+        boxes = dict(plan["runtime_box_limits_mb"])
+        if args.browser_mb > 0:
+            boxes["browser_mb"] = max(128, args.browser_mb)
+        if args.ai_mb > 0:
+            boxes["ai_mb"] = max(128, args.ai_mb)
+        if args.video_mb > 0:
+            boxes["video_mb"] = max(96, args.video_mb)
+        plan["runtime_box_limits_mb"] = boxes
+        saved = save_memory_allocations(plan, source="allocate")
+        if args.json:
+            print(json.dumps(saved, indent=2))
+        else:
+            print(f"[OK] Saved memory allocation ({saved['profile']}): {boxes}")
     elif args.cmd == "bench":
         cmd_bench(args.size_mb)
     elif args.cmd == "run":

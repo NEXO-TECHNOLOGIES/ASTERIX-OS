@@ -18,6 +18,7 @@
 #define C_GREEN   "\033[38;5;46m"
 #define C_YELLOW  "\033[38;5;220m"
 #define C_RED     "\033[38;5;196m"
+#define C_MAGENTA "\033[38;5;201m"
 #define C_WHITE   "\033[38;5;231m"
 
 static int total_scanned = 0;

@@ -188,10 +188,15 @@ def test_zero_emojis_enforcement():
 
 
 def test_native_rust_binary_execution():
-    """Verify native asterix-cluster.exe executes probe, bench, gaming, and ai commands."""
-    cluster_exe = REPO_ROOT / "bin" / "asterix-cluster.exe"
+    """Verify native asterix-cluster executes probe, bench, gaming, and ai commands."""
+    if sys.platform == "win32":
+        cluster_exe = REPO_ROOT / "bin" / "asterix-cluster.exe"
+    else:
+        cluster_exe = REPO_ROOT / "bin" / "asterix-cluster"
+        if not cluster_exe.is_file():
+            cluster_exe = REPO_ROOT / "core-utils-rust" / "target" / "release" / "asterix-cluster"
     if not cluster_exe.is_file():
-        pytest.skip("asterix-cluster.exe not present in bin/")
+        pytest.skip(f"{cluster_exe.name} not present for {sys.platform}")
 
     # Test 1: Probe
     res_probe = subprocess.run([str(cluster_exe), "probe"], capture_output=True, text=True, encoding="utf-8", errors="replace")

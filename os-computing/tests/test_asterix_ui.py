@@ -183,4 +183,139 @@ def test_asterix_ui_liquid_glass_and_glassterm():
     assert "LIQUID GLASS" in text.upper()
     assert "GLASS-TERM" in text
     assert "backdrop-filter: blur" in text
+    assert "Play Store" in text
+    assert "Default Apps" in text
+
+
+def test_asterix_ui_play_store_default_and_optional_install(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("asterix_ui_server", str(UI_SERVER))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    orig_store_file = mod.STORE_STATE_FILE
+    orig_dev_file = mod.DEV_STATE_FILE
+    try:
+        mod.STORE_STATE_FILE = tmp_path / "store_apps.json"
+        mod.DEV_STATE_FILE = tmp_path / "dev_settings.json"
+        catalog = mod.get_store_catalog()
+        by_id = {c["id"]: c for c in catalog}
+        assert "telegram" in by_id
+        assert by_id["telegram"]["installed"] is False
+
+        res_in = mod.toggle_store_app("telegram", True)
+        assert res_in["ok"] is True
+        assert "telegram" in res_in["installed"]
+
+        res_out = mod.toggle_store_app("telegram", False)
+        assert res_out["ok"] is True
+        assert "telegram" not in res_out["installed"]
+
+        # Verify One UI Settings & Developer Options persistence
+        d0 = mod.get_dev_settings()
+        assert d0["strict_sdcard_isolation"] is True
+        assert mod.set_dev_setting("proot_verbose", True)["dev_settings"]["proot_verbose"] is True
+        assert mod.set_dev_setting("layout_bounds_debug", True)["dev_settings"]["layout_bounds_debug"] is True
+        res_flight = mod.set_dev_setting("qs_flight", True)
+        assert res_flight["dev_settings"]["qs_flight"] is True
+        assert res_flight["dev_settings"]["qs_wifi"] is False
+    finally:
+        mod.STORE_STATE_FILE = orig_store_file
+        mod.DEV_STATE_FILE = orig_dev_file
+
+
+def test_asterix_ui_oneui_settings_and_quick_panel_markup():
+    text = UI_SERVER.read_text(encoding="utf-8", errors="ignore")
+    for label in [
+        "Connections", "Modes and routines", "Sounds and vibration",
+        "Display", "Wallpaper and style", "Security and privacy",
+        "Device care", "Software update", "About device", "Developer options",
+        "Wi-Fi", "Bluetooth", "Flashlight", "Flight mode", "Location", "Screen rec",
+        "Game Mode", "cpu_overload_guard"
+    ]:
+        assert label in text, f"Missing One UI Settings/QS label: {label}"
+
+
+def test_asterix_ui_gaming_mode_cpu_guard():
+    res = subprocess.run(
+        [sys.executable, str(UI_SERVER), "mode", "gaming"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    assert res.returncode == 0
+    data = json.loads(res.stdout)
+    assert data["ok"] is True
+    assert data["mode"] == "gaming"
+    gs = data["gaming_engine_state"]
+    assert gs["cpu_overload_guard"] is True
+    if gs["total_cores"] >= 2:
+        assert gs["safe_worker_threads"] < gs["total_cores"]
+
+
+def test_asterix_ui_video_player_memory_rootless_and_netsec(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("asterix_ui_server", str(UI_SERVER))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    # 1. Video catalog & traversal protection
+    media = mod.run_quick_action("media_list", "")
+    assert media["ok"] is True
+    assert len(media["media"]) >= 1
+    first_clip = mod.resolve_media_file(media["media"][0]["id"])
+    assert first_clip.is_file()
+    try:
+        mod.resolve_media_file("../ax-membox.py")
+        assert False, "Expected FileNotFoundError for path traversal"
+    except FileNotFoundError:
+        pass
+
+    # 2. Persistent memory allocation, Light/Dark, Privacy Display, Audio & Split Quick Panel
+    orig_mem = mod.MEM_ALLOC_FILE
+    orig_dev = mod.DEV_STATE_FILE
+    try:
+        mod.MEM_ALLOC_FILE = tmp_path / "mem_alloc.json"
+        mod.DEV_STATE_FILE = tmp_path / "dev_settings.json"
+        saved = mod.save_memory_allocation("1gb", source="test", boxes={"browser_mb": 300, "video_mb": 180})
+        assert saved["runtime_box_limits_mb"]["video_mb"] == 180
+        reloaded = mod.get_memory_allocations()
+        assert reloaded["profile"] == "1gb"
+        assert reloaded["runtime_box_limits_mb"]["browser_mb"] == 300
+
+        assert mod.set_dev_setting("qs_dark", False)["dev_settings"]["qs_dark"] is False
+        assert mod.set_dev_setting("qs_privacy_screen", True)["dev_settings"]["qs_privacy_screen"] is True
+        assert mod.set_dev_setting("qs_eye_comfort", True)["dev_settings"]["qs_eye_comfort"] is True
+        assert mod.set_dev_setting("qs_panel_mode", "together")["dev_settings"]["qs_panel_mode"] == "together"
+        assert mod.set_dev_setting("media_volume", "64")["dev_settings"]["media_volume"] == "64"
+        assert mod.set_dev_setting("dolby_atmos", "movie")["dev_settings"]["dolby_atmos"] == "movie"
+    finally:
+        mod.MEM_ALLOC_FILE = orig_mem
+        mod.DEV_STATE_FILE = orig_dev
+
+    # 3. Kernel Engine & ASTERIX NetSec audits + strict rootless nh check
+    k_res = mod.run_quick_action("kernel_status", "")
+    assert k_res["ok"] is True
+    assert k_res["kernel"]["c_kernel_utilities_count"] >= 12
+    n_res = mod.run_quick_action("netsec_audit", "")
+    assert n_res["ok"] is True
+    assert "csrf_origin_guard" in n_res["netsec"]
+
+    # 4. Air-Grab cross-device drop & hand-gesture dispatch
+    stage = mod.run_quick_action("airdrop_stage", "")
+    assert stage["ok"] is True
+    assert stage["state"]["staged"]["file"]
+    drop = mod.run_quick_action("airdrop_send", "127.0.0.1:8080")
+    assert drop["ok"] is True
+    assert len(drop["state"]["history"]) >= 1
+    gest = mod.run_quick_action("gesture_trigger", "palm_pause")
+    assert gest["ok"] is True
+    assert gest["gesture"] == "palm_pause"
+
+    nh_txt = (REPO_ROOT / "termux-mobile" / "asterix-nh.sh").read_text(encoding="utf-8", errors="ignore")
+    assert "strict_sdcard_isolation" in nh_txt
+    assert "run_proot_debian" in nh_txt
+
 

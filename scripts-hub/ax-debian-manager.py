@@ -726,6 +726,9 @@ class DebianHardener:
             resolv_file = etc_dir / "resolv.conf"
             ranked_dns = DebianEnvironment.rank_dns_nameservers()
             top_dns = [ip for ip, _ in ranked_dns[:4]] or ["1.1.1.1", "8.8.8.8", "9.9.9.9", "1.0.0.1"]
+            for required_ns in ("1.1.1.1", "8.8.8.8"):
+                if required_ns not in top_dns:
+                    top_dns.append(required_ns)
             resolv_lines = ["# ASTERIX OS Resilient Multi-DNS Resolver (Ranked by Latency)"]
             for ip in top_dns:
                 resolv_lines.append(f"nameserver {ip}")
@@ -942,7 +945,7 @@ def print_status() -> None:
 
 
 def build_proot_login_command(passthrough: List[str]) -> List[str]:
-    """Generates the rock-solid proot-distro command line with all binds and --link2symlink."""
+    """Generates the rock-solid proot-distro command line honoring developer settings."""
     pdir = DebianEnvironment.get_persistent_dir()
     sdcard = DebianEnvironment.get_sdcard_dir()
     asterix_dir = Path.home() / "ASTERIX-OS"
@@ -952,11 +955,24 @@ def build_proot_login_command(passthrough: List[str]) -> List[str]:
             asterix_dir = cand
             break
 
+    dev_cfg = {}
+    dev_file = Path.home() / ".asterix_dev_settings.json"
+    if dev_file.exists():
+        try:
+            dev_cfg = json.loads(dev_file.read_text(encoding="utf-8"))
+        except Exception:
+            dev_cfg = {}
+
     cmd = ["proot-distro", "login"]
+    if dev_cfg.get("link2symlink", True):
+        cmd.append("--link2symlink")
+    if dev_cfg.get("proot_verbose", False):
+        cmd.append("--verbose")
     cmd.extend(["--bind", f"{asterix_dir}:/opt/ASTERIX-OS"])
     cmd.extend(["--bind", f"{pdir}:/asterix_persistent"])
 
-    if sdcard and sdcard.exists():
+    strict_iso = bool(dev_cfg.get("strict_sdcard_isolation", False))
+    if sdcard and sdcard.exists() and not strict_iso:
         cmd.extend(["--bind", f"{sdcard}:/sdcard"])
 
     cmd.append("debian")

@@ -27,8 +27,10 @@
 void fill_random(unsigned char *buf, size_t size) {
     int fd = open("/dev/urandom", O_RDONLY);
     if (fd >= 0) {
-        read(fd, buf, size);
+        ssize_t got = read(fd, buf, size);
         close(fd);
+        if (got < 0) got = 0;
+        for (size_t i = (size_t)got; i < size; i++) buf[i] = rand() % 256;
     } else {
         for (size_t i = 0; i < size; i++) buf[i] = rand() % 256;
     }
@@ -90,7 +92,9 @@ int shred_file(const char *path, int passes) {
     fclose(fp);
 
     // Truncate and unlink file
-    truncate(path, 0);
+    if (truncate(path, 0) != 0) {
+        perror("[!] Warning: truncate failed before unlink");
+    }
     unlink(path);
 
     printf("%s[[OK]] File successfully shredded and unlinked from filesystem.%s\n\n", C_GREEN, C_RESET);
