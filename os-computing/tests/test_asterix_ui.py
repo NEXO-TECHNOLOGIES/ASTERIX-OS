@@ -319,3 +319,36 @@ def test_asterix_ui_video_player_memory_rootless_and_netsec(tmp_path):
     assert "run_proot_debian" in nh_txt
 
 
+def test_asterix_ui_60_themes_light_dark_and_animations(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("asterix_ui_server", str(UI_SERVER))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    light = [t for t in mod.THEME_CATALOG.values() if t["mode"] == "light"]
+    dark = [t for t in mod.THEME_CATALOG.values() if t["mode"] == "dark"]
+    assert len(light) == 30
+    assert len(dark) == 30
+    assert "pastel_pink" in mod.THEME_CATALOG
+
+    orig_dev = mod.DEV_STATE_FILE
+    try:
+        mod.DEV_STATE_FILE = tmp_path / "dev_settings.json"
+        r_pink = mod.set_dev_setting("aura_theme", "pastel_pink")
+        assert r_pink["ok"] is True
+        assert r_pink["dev_settings"]["aura_theme"] == "pastel_pink"
+        assert r_pink["dev_settings"]["qs_dark"] is False
+
+        r_dark = mod.set_dev_setting("aura_theme", "midnight_rose")
+        assert r_dark["ok"] is True
+        assert r_dark["dev_settings"]["qs_dark"] is True
+
+        r_anim = mod.set_dev_setting("anim_style", "bounce")
+        assert r_anim["dev_settings"]["anim_style"] == "bounce"
+        r_lens = mod.set_dev_setting("optical_lens_fx", False)
+        assert r_lens["dev_settings"]["optical_lens_fx"] is False
+    finally:
+        mod.DEV_STATE_FILE = orig_dev
+
+
+

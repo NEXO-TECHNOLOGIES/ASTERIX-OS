@@ -52,6 +52,82 @@ SANDBOX_BASE = Path(tempfile.gettempdir()) / "asterix_tempspace"
 _CACHED_LOCAL_IP = {"ts": 0.0, "ip": "127.0.0.1"}
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
+# Declarative 60-Theme Catalog: 30 Light / Pastel Themes + 30 Dark OLED Themes
+# Tuple fields: (id, name, mode, anim_style, bg, aura_a, aura_b, aura_c, accent, glow)
+_RAW_THEME_SPECS = [
+    # --- 30 LIGHT & PASTEL MODE THEMES ---
+    ("pastel_pink", "Pastel Pink", "light", "spring", "#fdf2f8", "rgba(244,114,182,0.34)", "rgba(251,113,133,0.26)", "rgba(232,121,249,0.24)", "#ec4899", "#db2777"),
+    ("rose_blossom", "Sakura Blossom", "light", "bounce", "#fff1f2", "rgba(251,113,133,0.34)", "rgba(244,63,94,0.22)", "rgba(253,164,175,0.30)", "#f43f5e", "#e11d48"),
+    ("bubblegum_silk", "Bubblegum Glass", "light", "bounce", "#fce7f3", "rgba(236,72,153,0.30)", "rgba(56,189,248,0.22)", "rgba(244,114,182,0.28)", "#db2777", "#ec4899"),
+    ("magenta_whisper", "Magenta Whisper", "light", "spring", "#fdf4ff", "rgba(217,70,239,0.28)", "rgba(244,114,182,0.24)", "rgba(192,132,252,0.24)", "#d946ef", "#c026d3"),
+    ("strawberry_milk", "Strawberry Milk", "light", "velvet", "#fff0f5", "rgba(251,113,133,0.28)", "rgba(253,186,116,0.24)", "rgba(244,114,182,0.26)", "#e11d48", "#f43f5e"),
+    ("pastel_peach", "Pastel Peach", "light", "glide", "#fff7ed", "rgba(251,146,60,0.30)", "rgba(251,113,133,0.22)", "rgba(253,186,116,0.30)", "#f97316", "#ea580c"),
+    ("apricot_creme", "Apricot Mist", "light", "velvet", "#fffbeb", "rgba(245,158,11,0.28)", "rgba(251,146,60,0.24)", "rgba(252,211,77,0.26)", "#f59e0b", "#d97706"),
+    ("pastel_coral", "Soft Coral", "light", "snappy", "#fef2f2", "rgba(248,113,113,0.30)", "rgba(251,146,60,0.22)", "rgba(252,165,165,0.28)", "#ef4444", "#dc2626"),
+    ("pastel_lavender", "Pastel Lavender", "light", "spring", "#f5f3ff", "rgba(167,139,250,0.32)", "rgba(232,121,249,0.22)", "rgba(196,181,253,0.28)", "#8b5cf6", "#7c3aed"),
+    ("lilac_dream", "Lilac Cloud", "light", "glide", "#faf5ff", "rgba(192,132,252,0.30)", "rgba(129,140,248,0.22)", "rgba(244,114,182,0.20)", "#a855f7", "#9333ea"),
+    ("iris_pearl", "Iris Pearl", "light", "velvet", "#eef2ff", "rgba(129,140,248,0.30)", "rgba(56,189,248,0.22)", "rgba(167,139,250,0.24)", "#6366f1", "#4f46e5"),
+    ("periwinkle_air", "Periwinkle Air", "light", "spring", "#eff6ff", "rgba(96,165,250,0.30)", "rgba(165,180,252,0.28)", "rgba(192,132,252,0.20)", "#4f46e5", "#3b82f6"),
+    ("pastel_sky", "Pastel Sky", "light", "glide", "#f0f9ff", "rgba(56,189,248,0.30)", "rgba(125,211,252,0.28)", "rgba(167,139,250,0.18)", "#0ea5e9", "#0284c7"),
+    ("baby_blue", "Cloud Baby Blue", "light", "snappy", "#e8f5fe", "rgba(14,165,233,0.28)", "rgba(59,130,246,0.22)", "rgba(103,232,249,0.26)", "#0284c7", "#0369a1"),
+    ("glacial_azure", "Nordic Ice", "light", "snappy", "#f8fafc", "rgba(59,130,246,0.22)", "rgba(14,165,233,0.20)", "rgba(148,163,184,0.20)", "#2563eb", "#0284c7"),
+    ("powder_cobalt", "Powder Cobalt", "light", "spring", "#eef6ff", "rgba(37,99,235,0.26)", "rgba(56,189,248,0.24)", "rgba(99,102,241,0.20)", "#2563eb", "#1d4ed8"),
+    ("pastel_aqua", "Pastel Aqua", "light", "glide", "#ecfeff", "rgba(34,211,238,0.30)", "rgba(45,212,191,0.24)", "rgba(125,211,252,0.24)", "#06b6d4", "#0891b2"),
+    ("seafoam_glass", "Seafoam Mist", "light", "velvet", "#f0fdfa", "rgba(45,212,191,0.30)", "rgba(52,211,153,0.22)", "rgba(56,189,248,0.20)", "#14b8a6", "#0f766e"),
+    ("pastel_mint", "Pastel Mint", "light", "bounce", "#ecfdf5", "rgba(52,211,153,0.30)", "rgba(110,231,183,0.28)", "rgba(34,211,238,0.18)", "#10b981", "#059669"),
+    ("pistachio_sheen", "Pastel Matcha", "light", "spring", "#f7fee7", "rgba(163,230,53,0.28)", "rgba(74,222,128,0.22)", "rgba(250,204,21,0.20)", "#65a30d", "#4d7c0f"),
+    ("eucalyptus_dew", "Eucalyptus Dew", "light", "glide", "#f0fdf4", "rgba(74,222,128,0.28)", "rgba(45,212,191,0.22)", "rgba(134,239,172,0.26)", "#16a34a", "#15803d"),
+    ("buttercup_sun", "Pastel Buttercup", "light", "bounce", "#fefce8", "rgba(250,204,21,0.30)", "rgba(251,191,36,0.24)", "rgba(251,146,60,0.18)", "#ca8a04", "#a16207"),
+    ("vanilla_cream", "Vanilla Cashmere", "light", "velvet", "#fefdf8", "rgba(251,191,36,0.22)", "rgba(244,114,182,0.16)", "rgba(217,119,6,0.16)", "#d97706", "#b45309"),
+    ("champagne_pearl", "Champagne Pearl", "light", "glide", "#fafaf9", "rgba(217,119,6,0.20)", "rgba(244,114,182,0.16)", "rgba(168,162,158,0.20)", "#b45309", "#92400e"),
+    ("cotton_candy", "Cotton Candy", "light", "bounce", "#fdf2fa", "rgba(244,114,182,0.34)", "rgba(56,189,248,0.28)", "rgba(192,132,252,0.24)", "#ec4899", "#0284c7"),
+    ("rainbow_sorbet", "Pastel Sorbet", "light", "spring", "#fff8f3", "rgba(251,113,133,0.28)", "rgba(45,212,191,0.24)", "rgba(250,204,21,0.24)", "#f43f5e", "#0d9488"),
+    ("opal_lens", "Opal Prism", "light", "lens", "#f5f8ff", "rgba(99,102,241,0.28)", "rgba(6,182,212,0.24)", "rgba(236,72,153,0.22)", "#4f46e5", "#0284c7"),
+    ("quartz_rose", "Rose Quartz", "light", "velvet", "#fdf6f9", "rgba(244,114,182,0.28)", "rgba(190,24,93,0.18)", "rgba(251,113,133,0.22)", "#be185d", "#db2777"),
+    ("linen_minimal", "Clean Paper", "light", "instant", "#ffffff", "rgba(59,130,246,0.14)", "rgba(14,165,233,0.14)", "rgba(148,163,184,0.14)", "#1d4ed8", "#0284c7"),
+    ("dove_silver", "Platinum Mist", "light", "snappy", "#f1f5f9", "rgba(100,116,139,0.22)", "rgba(56,189,248,0.20)", "rgba(148,163,184,0.22)", "#334155", "#0284c7"),
+    # --- 30 DARK & OLED MODE THEMES ---
+    ("cyan", "Cyber Cyan", "dark", "spring", "#03060d", "rgba(0,229,255,0.22)", "rgba(168,85,247,0.22)", "rgba(59,130,246,0.20)", "#3b82f6", "#00e5ff"),
+    ("cobalt", "One Cobalt", "dark", "snappy", "#030714", "rgba(37,99,235,0.28)", "rgba(56,189,248,0.22)", "rgba(30,58,138,0.28)", "#2563eb", "#38bdf8"),
+    ("violet", "Hyper Violet", "dark", "spring", "#080314", "rgba(168,85,247,0.26)", "rgba(236,72,153,0.22)", "rgba(99,102,241,0.22)", "#8b5cf6", "#e879f9"),
+    ("emerald", "Neon Emerald", "dark", "glide", "#020c08", "rgba(16,185,129,0.24)", "rgba(6,182,212,0.20)", "rgba(5,150,105,0.22)", "#10b981", "#34d399"),
+    ("midnight_rose", "Midnight Rose", "dark", "velvet", "#11040c", "rgba(244,63,94,0.26)", "rgba(236,72,153,0.22)", "rgba(136,19,55,0.26)", "#f43f5e", "#fb7185"),
+    ("dark_pastel_pink", "Dark Sakura Pink", "dark", "bounce", "#120612", "rgba(244,114,182,0.28)", "rgba(236,72,153,0.24)", "rgba(168,85,247,0.20)", "#ec4899", "#f9a8d4"),
+    ("crimson_noir", "Crimson Noir", "dark", "snappy", "#120305", "rgba(239,68,68,0.28)", "rgba(185,28,28,0.24)", "rgba(249,115,22,0.18)", "#ef4444", "#f87171"),
+    ("velvet_plum", "Velvet Plum", "dark", "velvet", "#0f0514", "rgba(217,70,239,0.26)", "rgba(147,51,234,0.24)", "rgba(236,72,153,0.20)", "#d946ef", "#f0abfc"),
+    ("plasma_indigo", "Plasma Indigo", "dark", "spring", "#050616", "rgba(99,102,241,0.28)", "rgba(59,130,246,0.22)", "rgba(168,85,247,0.22)", "#6366f1", "#a5b4fc"),
+    ("deep_aurora", "Arctic Aurora", "dark", "glide", "#030c10", "rgba(6,182,212,0.28)", "rgba(16,185,129,0.22)", "rgba(56,189,248,0.20)", "#06b6d4", "#22d3ee"),
+    ("obsidian_gold", "Obsidian Gold", "dark", "velvet", "#0c0903", "rgba(245,158,11,0.26)", "rgba(217,119,6,0.22)", "rgba(251,191,36,0.18)", "#f59e0b", "#fbbf24"),
+    ("solar_ember", "Solar Ember", "dark", "bounce", "#120703", "rgba(234,88,12,0.28)", "rgba(249,115,22,0.22)", "rgba(239,68,68,0.20)", "#ea580c", "#fb923c"),
+    ("toxic_matrix", "Matrix Lime", "dark", "snappy", "#030d05", "rgba(34,197,94,0.28)", "rgba(16,185,129,0.22)", "rgba(132,204,22,0.18)", "#22c55e", "#4ade80"),
+    ("abyss_teal", "Abyssal Teal", "dark", "glide", "#020d0e", "rgba(20,184,166,0.28)", "rgba(6,182,212,0.22)", "rgba(15,118,110,0.24)", "#14b8a6", "#5eead4"),
+    ("royal_sapphire", "Royal Sapphire", "dark", "spring", "#03091a", "rgba(29,78,216,0.30)", "rgba(96,165,250,0.22)", "rgba(37,99,235,0.24)", "#1d4ed8", "#60a5fa"),
+    ("amethyst_dusk", "Amethyst Dusk", "dark", "velvet", "#0b0416", "rgba(147,51,234,0.28)", "rgba(192,132,252,0.20)", "rgba(76,29,149,0.26)", "#9333ea", "#c084fc"),
+    ("scarlet_ember", "Scarlet Laser", "dark", "snappy", "#140308", "rgba(225,29,72,0.28)", "rgba(244,63,94,0.22)", "rgba(159,18,57,0.26)", "#e11d48", "#fda4af"),
+    ("dark_lavender", "Twilight Lavender", "dark", "glide", "#090717", "rgba(124,58,237,0.28)", "rgba(196,181,253,0.20)", "rgba(99,102,241,0.22)", "#7c3aed", "#c4b5fd"),
+    ("cyber_sunset", "Cyber Sunset", "dark", "bounce", "#110510", "rgba(249,115,22,0.26)", "rgba(236,72,153,0.26)", "rgba(168,85,247,0.22)", "#f97316", "#f472b6"),
+    ("dark_mint", "Dark Spearmint", "dark", "spring", "#03100b", "rgba(5,150,105,0.28)", "rgba(110,231,183,0.20)", "rgba(16,185,129,0.22)", "#059669", "#6ee7b7"),
+    ("nebula_magenta", "Nebula Magenta", "dark", "lens", "#120418", "rgba(192,38,211,0.28)", "rgba(244,114,182,0.24)", "rgba(99,102,241,0.22)", "#c026d3", "#f472b6"),
+    ("stealth_graphite", "Stealth Graphite", "dark", "instant", "#07090d", "rgba(100,116,139,0.22)", "rgba(148,163,184,0.18)", "rgba(71,85,105,0.22)", "#64748b", "#cbd5e1"),
+    ("carbon_monolith", "Pure Carbon", "dark", "snappy", "#020203", "rgba(71,85,105,0.18)", "rgba(51,65,85,0.16)", "rgba(148,163,184,0.14)", "#475569", "#e2e8f0"),
+    ("void_blue", "Deep Ocean", "dark", "glide", "#020813", "rgba(2,132,199,0.28)", "rgba(125,211,252,0.20)", "rgba(3,105,161,0.24)", "#0284c7", "#7dd3fc"),
+    ("amber_terminal", "Phosphor Amber", "dark", "instant", "#0e0902", "rgba(217,119,6,0.26)", "rgba(252,211,77,0.18)", "rgba(180,83,9,0.24)", "#d97706", "#fcd34d"),
+    ("coral_night", "Nocturnal Coral", "dark", "velvet", "#130709", "rgba(251,113,133,0.26)", "rgba(254,215,170,0.18)", "rgba(225,29,72,0.22)", "#fb7185", "#fed7aa"),
+    ("lime_volt", "Electric Volt", "dark", "bounce", "#080e02", "rgba(132,204,22,0.26)", "rgba(190,242,100,0.18)", "rgba(77,124,15,0.24)", "#84cc16", "#bef264"),
+    ("ruby_glass", "Ruby Glass", "dark", "lens", "#100306", "rgba(190,18,60,0.28)", "rgba(251,113,133,0.22)", "rgba(136,19,55,0.24)", "#be123c", "#fb7185"),
+    ("prism_slate", "Prism Titanium", "dark", "lens", "#0a0d14", "rgba(99,102,241,0.26)", "rgba(56,189,248,0.22)", "rgba(236,72,153,0.18)", "#6366f1", "#38bdf8"),
+    ("amoled_frost", "AMOLED Frost", "dark", "spring", "#000000", "rgba(14,165,233,0.24)", "rgba(186,230,253,0.18)", "rgba(59,130,246,0.20)", "#0ea5e9", "#bae6fd"),
+]
+
+THEME_CATALOG: Dict[str, Dict[str, str]] = {
+    row[0]: {
+        "id": row[0], "name": row[1], "mode": row[2], "anim": row[3],
+        "bg": row[4], "a": row[5], "b": row[6], "c": row[7],
+        "accent": row[8], "glow": row[9],
+    }
+    for row in _RAW_THEME_SPECS
+}
+
 DEV_SETTINGS_DEFAULTS: Dict[str, Any] = {
     "developer_unlocked": True,
     "proot_verbose": False,
@@ -62,6 +138,8 @@ DEV_SETTINGS_DEFAULTS: Dict[str, Any] = {
     "layout_bounds_debug": False,
     "fps_hud_overlay": False,
     "animation_scale": "1.0",
+    "anim_style": "spring",
+    "optical_lens_fx": True,
     "qs_wifi": True,
     "qs_bluetooth": False,
     "qs_flashlight": False,
@@ -93,12 +171,13 @@ DEV_SETTINGS_DEFAULTS: Dict[str, Any] = {
 
 _ENUM_SETTINGS: Dict[str, tuple] = {
     "animation_scale": ("0.0", "0.5", "1.0", "1.5"),
+    "anim_style": ("spring", "bounce", "velvet", "snappy", "glide", "lens", "instant"),
     "qs_sound": ("sound", "vibrate", "mute"),
     "qs_panel_mode": ("split", "together"),
     "dolby_atmos": ("off", "auto", "movie", "music", "voice"),
     "audio_eq": ("balanced", "bass", "smooth", "dynamic", "clear"),
     "refresh_hz": ("60", "120"),
-    "aura_theme": ("cyan", "cobalt", "violet", "emerald"),
+    "aura_theme": tuple(THEME_CATALOG.keys()),
 }
 
 _INT_RANGE_SETTINGS: Dict[str, tuple] = {
@@ -211,6 +290,10 @@ def set_dev_setting(key: str, value: Any) -> Dict[str, Any]:
         val_s = str(value).strip().lower()
         allowed = _ENUM_SETTINGS[key]
         state[key] = val_s if val_s in allowed else str(default_val)
+        if key == "aura_theme" and state[key] in THEME_CATALOG:
+            meta = THEME_CATALOG[state[key]]
+            state["qs_dark"] = (meta["mode"] != "light")
+            state["anim_style"] = meta["anim"]
     elif key in _INT_RANGE_SETTINGS:
         lo, hi = _INT_RANGE_SETTINGS[key]
         try:
@@ -1060,6 +1143,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
     --aura-b: rgba(168, 85, 247, 0.22);
     --aura-c: rgba(59, 130, 246, 0.20);
     --blur-amt: 26px;
+    --ease-curve: cubic-bezier(0.22, 1.18, 0.36, 1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -1725,6 +1809,7 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
   body.light-mode .edge-drawer { background: rgba(248, 250, 252, 0.95); }
   body.light-mode .set-row { border-bottom-color: rgba(15, 23, 42, 0.08); }
   body.light-mode .toggle-sw { background: rgba(15, 23, 42, 0.22); }
+  body.light-mode .toggle-sw.on { background: var(--accent); }
   body.light-mode .ver-badge { background: rgba(255, 255, 255, 0.72); }
   body.light-mode #dialReadout,
   body.light-mode #calcDisp { color: #0f172a !important; }
@@ -1932,6 +2017,44 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
     white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
   }
   .gesture-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  /* 60-THEME SWATCH ENGINE, CUSTOM ANIMATION CURVES & OPTICAL LENS FX */
+  .notif-shade, .app-sheet, .edge-drawer, .glass-card, .app-squircle, .dynamic-capsule {
+    transition-timing-function: var(--ease-curve, cubic-bezier(0.22, 1.18, 0.36, 1)) !important;
+  }
+  @keyframes auraFloatDrift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(8px, -10px, 0) scale(1.03); }
+  }
+  body.anim-glide .aura { animation: auraFloatDrift 9s ease-in-out infinite; }
+  body.anim-bounce .glass-card:active,
+  body.anim-bounce .app-icon-btn:active .app-squircle { transform: scale(0.88); }
+  body.lens-fx .dynamic-capsule,
+  body.lens-fx .phone-dock {
+    box-shadow:
+      inset 0 1.5px 1px rgba(255,255,255,0.52),
+      inset 0 -2px 6px rgba(255,255,255,0.14),
+      0 18px 42px rgba(0,0,0,0.42);
+  }
+  body.lens-fx .dynamic-capsule:hover,
+  body.lens-fx .app-icon-btn:hover .app-squircle { transform: scale(1.035); }
+  .theme-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .theme-swatch {
+    display: flex; align-items: center; gap: 9px; text-align: left;
+    padding: 9px 10px; border-radius: 18px;
+    background: var(--glass-card); border: 1px solid var(--border);
+    color: var(--text); cursor: pointer; min-width: 0;
+    transition: transform 0.14s var(--ease-curve), border-color 0.16s ease;
+  }
+  .theme-swatch:active { transform: scale(0.95); }
+  .theme-swatch.active { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+  .theme-orb {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    border: 1.5px solid rgba(255,255,255,0.65);
+    box-shadow: inset 0 1px 3px rgba(255,255,255,0.55), 0 4px 10px rgba(0,0,0,0.22);
+  }
 </style>
 </head>
 <body>
@@ -2329,6 +2452,8 @@ ONE_UI_HTML = r"""<!DOCTYPE html>
 </div>
 
 <script>
+const THEME_CATALOG = __ASTERIX_THEMES_JSON__;
+let themeFilterMode = 'all';
 let telemetryCache = null;
 const recentApps = [];
 const APP_META = {
@@ -2393,20 +2518,41 @@ function setGlassBlur(v) {
   document.getElementById('blurLabel').textContent = v + 'px';
 }
 
-function setAuraTheme(name) {
-  const presets = {
-    cyan: ['rgba(0,229,255,0.22)', 'rgba(168,85,247,0.22)', 'rgba(59,130,246,0.20)', '#3b82f6', '#00e5ff'],
-    cobalt: ['rgba(37,99,235,0.28)', 'rgba(56,189,248,0.22)', 'rgba(30,58,138,0.28)', '#2563eb', '#38bdf8'],
-    violet: ['rgba(168,85,247,0.26)', 'rgba(236,72,153,0.22)', 'rgba(99,102,241,0.22)', '#8b5cf6', '#e879f9'],
-    emerald: ['rgba(16,185,129,0.24)', 'rgba(6,182,212,0.20)', 'rgba(5,150,105,0.22)', '#10b981', '#34d399']
+const ANIM_CURVES = {
+  spring: 'cubic-bezier(0.22, 1.18, 0.36, 1)',
+  bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  velvet: 'cubic-bezier(0.4, 0.0, 0.2, 1)',
+  snappy: 'cubic-bezier(0.16, 1.0, 0.3, 1)',
+  glide: 'cubic-bezier(0.25, 0.85, 0.35, 1)',
+  lens: 'cubic-bezier(0.2, 1.12, 0.3, 1)',
+  instant: 'linear'
+};
+
+function setAnimStyle(styleName) {
+  const s = ANIM_CURVES[styleName] ? styleName : 'spring';
+  document.documentElement.style.setProperty('--ease-curve', ANIM_CURVES[s]);
+  document.body.classList.toggle('anim-glide', s === 'glide' || s === 'lens');
+  document.body.classList.toggle('anim-bounce', s === 'bounce');
+}
+
+function setAuraTheme(name, isDarkMode) {
+  const p = THEME_CATALOG[name] || THEME_CATALOG.cyan || {
+    mode: 'dark', bg: '#03060d',
+    a: 'rgba(0,229,255,0.22)', b: 'rgba(168,85,247,0.22)', c: 'rgba(59,130,246,0.20)',
+    accent: '#3b82f6', glow: '#00e5ff'
   };
-  const p = presets[name] || presets.cyan;
   const r = document.documentElement.style;
-  r.setProperty('--aura-a', p[0]);
-  r.setProperty('--aura-b', p[1]);
-  r.setProperty('--aura-c', p[2]);
-  r.setProperty('--accent', p[3]);
-  r.setProperty('--cyan', p[4]);
+  r.setProperty('--aura-a', p.a);
+  r.setProperty('--aura-b', p.b);
+  r.setProperty('--aura-c', p.c);
+  r.setProperty('--accent', p.accent);
+  r.setProperty('--cyan', p.glow);
+  const darkNow = typeof isDarkMode === 'boolean' ? isDarkMode : !document.body.classList.contains('light-mode');
+  if (p.mode === (darkNow ? 'dark' : 'light')) {
+    r.setProperty('--bg', p.bg);
+  } else {
+    r.setProperty('--bg', darkNow ? '#03060d' : '#eef4ff');
+  }
 }
 
 function goPage(idx) {
@@ -3413,8 +3559,10 @@ function applyDevVisuals(dev) {
   document.body.classList.toggle('dev-bounds', !!dev.layout_bounds_debug);
   document.body.classList.toggle('light-mode', dev.qs_dark === false);
   document.body.classList.toggle('flashlight-on', !!dev.qs_flashlight);
+  document.body.classList.toggle('lens-fx', dev.optical_lens_fx !== false);
   document.documentElement.style.setProperty('--anim-scale', dev.animation_scale || '1.0');
-  setAuraTheme(dev.aura_theme || 'cyan');
+  setAnimStyle(dev.anim_style || 'spring');
+  setAuraTheme(dev.aura_theme || 'cyan', dev.qs_dark !== false);
   const bVal = dev.screen_brightness || '100';
   const bs = document.getElementById('brightSlider');
   if (bs) bs.value = bVal;
@@ -3478,7 +3626,7 @@ const SETTINGS_MENU = [
     { id: 'sound', title: 'Sounds and vibration', sub: 'Sound / Vibrate / Mute, Alerts', bg: '#0ea5e9,#0369a1', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 7 7 7 11 3.5 11 13.5 7 10 3 10"/><path d="M14 6a4 4 0 0 1 0 5"/></svg>' },
     { id: 'notifications', title: 'Notifications', sub: 'Quick shade, Inline smart reply, Alerts', bg: '#f97316,#c2410c', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 11H4l1.5-2V6.5a3 3 0 0 1 6 0V9z"/><path d="M7 13a1.5 1.5 0 0 0 3 0"/></svg>' },
     { id: 'display', title: 'Display', sub: 'Dark mode, Brightness, Blur, Motion', bg: '#10b981,#047857', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="3.5"/><path d="M8.5 1.5v2M8.5 13.5v2M1.5 8.5h2M13.5 8.5h2"/></svg>' },
-    { id: 'wallpaper', title: 'Wallpaper and style', sub: 'Aura presets & Liquid Glass style', bg: '#ec4899,#9d174d', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="12" height="12" rx="3"/><circle cx="6.5" cy="6.5" r="1.2"/><polyline points="3 12 7 8 10 11 14 7"/></svg>' }
+    { id: 'wallpaper', title: 'Wallpaper and style', sub: '30 Light Pastel & 30 Dark themes, Animations', bg: '#ec4899,#9d174d', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="12" height="12" rx="3"/><circle cx="6.5" cy="6.5" r="1.2"/><polyline points="3 12 7 8 10 11 14 7"/></svg>' }
   ]},
   { group: 'System & Maintenance', items: [
     { id: 'security', title: 'Security and privacy', sub: 'Debian Rootless UID isolation, Secrets scan', bg: '#ef4444,#991b1b', svg: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 2L3 4.5V9c0 3.5 2.4 5.5 5.5 6.3 3.1-.8 5.5-2.8 5.5-6.3V4.5z"/></svg>' },
@@ -3617,10 +3765,11 @@ async function openSettingsPage(page) {
     body.innerHTML = backBar + `
       <div class="glass-card" style="padding:12px;">
         <div class="card-hdr"><span>Theme Appearance</span><span style="color:var(--cyan);">${dev.qs_dark === false ? 'LIGHT' : 'DARK'}</span></div>
-        <div class="input-row">
+        <div class="input-row" style="margin-bottom:8px;">
           <button class="btn" style="flex:1;opacity:${dev.qs_dark===false?'1':'0.65'};" onclick="postAction('dev_toggle','qs_dark=false').then(()=>openSettingsPage('display'))">Light Mode</button>
           <button class="btn" style="flex:1;opacity:${dev.qs_dark!==false?'1':'0.65'};" onclick="postAction('dev_toggle','qs_dark=true').then(()=>openSettingsPage('display'))">Dark Mode</button>
         </div>
+        <button class="hq-btn" style="width:100%;" onclick="openSettingsPage('wallpaper')">Customize 30 Light &amp; 30 Dark Themes &gt;</button>
       </div>
       <div class="set-group">
         ${renderSwitchRow('Privacy Display (Viewing Shield)', 'Narrows side-angle visibility and adds optical privacy filter', 'qs_privacy_screen', dev)}
@@ -3644,17 +3793,26 @@ async function openSettingsPage(page) {
         </div>
       </div>`;
   } else if (page === 'wallpaper') {
-    titleEl.textContent = 'Wallpaper and style';
+    titleEl.textContent = 'Themes & Animations';
+    const curTheme = THEME_CATALOG[dev.aura_theme || 'cyan'] || {};
     body.innerHTML = backBar + `
-      <div class="glass-card" style="padding:14px;">
-        <div class="card-hdr"><span>Liquid Glass Aura Themes (Saved)</span><span>${(dev.aura_theme||'cyan').toUpperCase()}</span></div>
-        <div class="input-row" style="flex-wrap:wrap;">
-          <button class="btn" onclick="setAuraTheme('cyan');postAction('dev_toggle','aura_theme=cyan')">Cyber Cyan</button>
-          <button class="btn" onclick="setAuraTheme('cobalt');postAction('dev_toggle','aura_theme=cobalt')">One Cobalt</button>
-          <button class="btn" onclick="setAuraTheme('violet');postAction('dev_toggle','aura_theme=violet')">Hyper Violet</button>
-          <button class="btn" onclick="setAuraTheme('emerald');postAction('dev_toggle','aura_theme=emerald')">Emerald</button>
+      <div class="glass-card" style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+        <div class="card-hdr"><span>Active Theme &amp; Motion Engine</span><span style="color:var(--cyan);">${curTheme.name || dev.aura_theme || 'Cyber Cyan'}</span></div>
+        <div class="speed-row">
+          ${Object.keys(ANIM_CURVES).map(st => `<button class="n-btn" style="${(dev.anim_style||'spring')===st?'border:1px solid var(--cyan);':''}" onclick="postAction('dev_toggle','anim_style=${st}').then(()=>openSettingsPage('wallpaper'))">${st.toUpperCase()}</button>`).join('')}
         </div>
-      </div>`;
+        <div class="set-group" style="margin-top:4px;">
+          ${renderSwitchRow('Optical Lens Glass Gloss', 'Magnifying-rim specular highlight on floating glass capsules', 'optical_lens_fx', dev)}
+        </div>
+      </div>
+      <div class="home-quick-row">
+        <button class="hq-btn" style="${themeFilterMode==='light'?'border-color:var(--cyan);':''}" onclick="themeFilterMode='light';openSettingsPage('wallpaper')">30 Light Pastel</button>
+        <button class="hq-btn" style="${themeFilterMode==='dark'?'border-color:var(--cyan);':''}" onclick="themeFilterMode='dark';openSettingsPage('wallpaper')">30 Dark OLED</button>
+        <button class="hq-btn" style="${themeFilterMode==='all'?'border-color:var(--cyan);':''}" onclick="themeFilterMode='all';openSettingsPage('wallpaper')">All 60 Themes</button>
+      </div>
+      <input type="text" class="app-search" id="themeSearchInput" placeholder="Search themes (Pastel Pink, Sakura, Mint, Cobalt...)" oninput="renderThemeGrid()" />
+      <div class="theme-grid" id="themeGridHost"></div>`;
+    renderThemeGrid();
   } else if (page === 'security') {
     titleEl.textContent = 'Security and privacy';
     const rp = d.rootless_posture || {};
@@ -3765,6 +3923,43 @@ async function openSettingsPage(page) {
       </div>
       <div class="out-box" id="devOut">Tap any developer diagnostic above to inspect live kernel, PRoot, or binary output.</div>`;
   }
+}
+
+async function selectThemePreset(key) {
+  const p = THEME_CATALOG[key];
+  if (p) {
+    document.body.classList.toggle('light-mode', p.mode === 'light');
+    setAnimStyle(p.anim || 'spring');
+    setAuraTheme(key, p.mode !== 'light');
+  }
+  await postAction('dev_toggle', 'aura_theme=' + key);
+  if (window._activeSetPage === 'wallpaper') renderThemeGrid();
+}
+
+function renderThemeGrid() {
+  const host = document.getElementById('themeGridHost');
+  if (!host) return;
+  const qEl = document.getElementById('themeSearchInput');
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const activeKey = (telemetryCache && telemetryCache.dev_settings && telemetryCache.dev_settings.aura_theme) || 'cyan';
+  host.innerHTML = '';
+  Object.values(THEME_CATALOG).forEach(t => {
+    if (themeFilterMode !== 'all' && t.mode !== themeFilterMode) return;
+    if (q && !(t.name + ' ' + t.id + ' ' + t.mode + ' ' + t.anim).toLowerCase().includes(q)) return;
+    const btn = document.createElement('button');
+    btn.className = 'theme-swatch' + (t.id === activeKey ? ' active' : '');
+    btn.type = 'button';
+    btn.onclick = () => selectThemePreset(t.id);
+    btn.innerHTML = `
+      <span class="theme-orb" style="background:linear-gradient(135deg,${t.bg},${t.accent},${t.glow});"></span>
+      <span style="min-width:0;display:flex;flex-direction:column;">
+        <span class="th-n" style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+        <span class="th-s" style="font-size:10px;color:var(--muted);"></span>
+      </span>`;
+    btn.querySelector('.th-n').textContent = t.name;
+    btn.querySelector('.th-s').textContent = `${t.mode.toUpperCase()} | ${t.anim}`;
+    host.appendChild(btn);
+  });
 }
 
 function tapBuildNumber() {
@@ -4060,12 +4255,20 @@ class AsterixUIHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path in ("/", "/index.html"):
-            raw = ONE_UI_HTML.encode("utf-8")
+            raw = ONE_UI_HTML.replace("__ASTERIX_THEMES_JSON__", json.dumps(THEME_CATALOG)).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
+        elif parsed.path == "/api/themes":
+            themes = list(THEME_CATALOG.values())
+            self._send_json(200, {
+                "total": len(themes),
+                "light_count": sum(1 for t in themes if t["mode"] == "light"),
+                "dark_count": sum(1 for t in themes if t["mode"] == "dark"),
+                "themes": themes,
+            })
         elif parsed.path == "/manifest.webmanifest":
             self._send_json(200, {
                 "name": "ASTERIX UI v0.1",
